@@ -1,0 +1,6 @@
+{
+  "name": "TableDial",
+  "description": "Toot Toot Revolution — Tabletop Whistle Rhythm Showdown with 8 locked C-Major radial lanes, live microphone pitch detection, guided calibration, 24 songs, and escalating streak & fever effects.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

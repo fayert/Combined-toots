@@ -1,0 +1,2634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>🎺 Toot Toot Revolution — Tabletop Whistle Rhythm Showdown</title>
+<style>
+  :root {
+    --bg: #080a14;
+    --card: #121629;
+    --card2: #181e38;
+    --border: rgba(255,255,255,0.10);
+    --text: #f3f6ff;
+    --muted: #98a3c7;
+    --accent: #00d4ff;
+    --pink: #ff3b8d;
+    --gold: #ffd026;
+    --green: #2be07a;
+    --orange: #ff7a2f;
+    --purple: #9c5bff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; min-height: 100%;
+    background: radial-gradient(circle at 50% 0%, #151c3a 0%, #080a14 68%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    overflow-x: hidden;
+    touch-action: manipulation;
+  }
+  body.playing { overflow: hidden; height: 100dvh; }
+
+  .screen { display: none; width: 100%; max-width: 560px; margin: 0 auto; padding: 14px 14px 36px; }
+  .screen.active { display: block; }
+  #game-screen {
+    display: none; position: fixed; inset: 0; max-width: none; padding: 0;
+    background: #060710; z-index: 50; touch-action: none; user-select: none;
+  }
+  #game-screen.active { display: block; }
+
+  /* Top bar */
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 10px;
+  }
+  .badge-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    background: rgba(255,208,38,0.12); color: var(--gold);
+    border: 1px solid rgba(255,208,38,0.35);
+  }
+  .top-actions { display: flex; gap: 6px; }
+  .btn-mini {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(43,224,122,0.4);
+    background: rgba(43,224,122,0.14); color: #bfffe0;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .btn-mini.alt {
+    border-color: rgba(156,91,255,0.45); background: rgba(156,91,255,0.16); color: #e2d1ff;
+  }
+  .btn-mini:active { transform: scale(0.96); }
+
+  /* Hero */
+  .hero { text-align: center; margin-bottom: 14px; }
+  .hero h1 {
+    margin: 2px 0 4px; font-size: 32px; line-height: 1.08; font-weight: 900;
+    background: linear-gradient(95deg, #ffd026 0%, #ff7a2f 30%, #ff3b8d 62%, #00d4ff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Cards */
+  .card {
+    background: linear-gradient(180deg, rgba(24,30,56,0.92), rgba(14,18,36,0.96));
+    border: 1px solid var(--border);
+    border-radius: 18px; padding: 14px; margin-bottom: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .card-hdr {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 6px;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #dbe4ff;
+  }
+  .card-sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+
+  /* Setup Wheel */
+  .wheel-wrap { display: flex; justify-content: center; margin: 6px 0 10px; }
+  #setup-wheel { width: 100%; max-width: 280px; height: auto; overflow: visible; }
+  .wedge { cursor: pointer; transition: filter 0.12s, transform 0.12s; transform-origin: 150px 150px; }
+  .wedge:hover { filter: brightness(1.2); }
+  .wedge.lit { filter: brightness(1.85) drop-shadow(0 0 12px currentColor); }
+
+  /* Segmented / button rows */
+  .seg-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); margin: 10px 0 6px; text-align: center;
+  }
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .pill-btn {
+    flex: 1; min-width: 38px; padding: 9px 8px; border-radius: 12px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+    color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: all 0.14s; text-align: center;
+  }
+  .pill-btn.active {
+    background: linear-gradient(135deg, rgba(156,91,255,0.32), rgba(0,212,255,0.28));
+    border-color: #79c9ff; box-shadow: 0 0 14px rgba(0,212,255,0.26);
+  }
+  .pill-btn.diff-easy.active { background: rgba(43,224,122,0.22); border-color: var(--green); color: #b9ffda; }
+  .pill-btn.diff-medium.active { background: rgba(255,208,38,0.22); border-color: var(--gold); color: #fff1b8; }
+  .pill-btn.diff-hard.active { background: rgba(255,59,107,0.26); border-color: #ff4f86; color: #ffd0df; }
+
+  /* Mic Diagnostic Strip */
+  .mic-status-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .status-badge {
+    font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .status-off { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .status-on { background: rgba(43,224,122,0.2); color: #6dffb0; border: 1px solid rgba(43,224,122,0.45); }
+  .status-err { background: rgba(255,59,107,0.2); color: #ff8aa8; border: 1px solid rgba(255,59,107,0.45); }
+
+  .meter-track {
+    position: relative; height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08);
+    overflow: hidden; margin: 6px 0;
+  }
+  .meter-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #2be07a, #ffd026 70%, #ff3b6b);
+    transition: width 0.05s linear;
+  }
+  .meter-gate-mark {
+    position: absolute; top: -2px; bottom: -2px; width: 3px; background: #fff;
+    box-shadow: 0 0 6px #fff; pointer-events: none;
+  }
+  .mic-readout {
+    display: flex; justify-content: space-between; font-size: 12px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .mic-readout strong { color: #fff; }
+  .slider-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted);
+  }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+
+  .alert-box {
+    background: rgba(255,59,107,0.14); border: 1px solid rgba(255,59,107,0.4);
+    color: #ffc5d4; border-radius: 12px; padding: 10px 12px; font-size: 12px;
+    line-height: 1.45; margin: 8px 0; display: none;
+  }
+  .alert-box.show { display: block; }
+
+  /* Song Picker */
+  .cat-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+  .cat-btn {
+    white-space: nowrap; padding: 7px 12px; border-radius: 999px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+    color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .cat-btn.active { background: rgba(0,212,255,0.2); border-color: var(--accent); color: #fff; }
+
+  .mystery-btn {
+    width: 100%; padding: 12px; border-radius: 14px; border: 1px solid rgba(255,208,38,0.45);
+    background: linear-gradient(135deg, rgba(156,91,255,0.28), rgba(255,59,141,0.25));
+    color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .mystery-banner {
+    display: none; padding: 10px 12px; border-radius: 12px; margin-bottom: 10px;
+    background: rgba(255,208,38,0.12); border: 1px dashed rgba(255,208,38,0.55);
+    color: #ffe89e; font-size: 12px; text-align: center; font-weight: 700;
+  }
+  .mystery-banner.show { display: block; }
+
+  .song-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    max-height: 245px; overflow-y: auto; padding-right: 2px;
+  }
+  .song-card {
+    text-align: left; padding: 10px; border-radius: 12px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.035);
+    color: var(--text); cursor: pointer; transition: all 0.14s;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  }
+  .song-card.active {
+    border-color: var(--accent); background: rgba(0,212,255,0.16);
+    box-shadow: 0 0 14px rgba(0,212,255,0.22);
+  }
+  .song-name { font-size: 12.5px; font-weight: 700; line-height: 1.25; }
+  .song-meta { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--muted); }
+  .note-badge {
+    padding: 2px 6px; border-radius: 6px; font-weight: 800; font-size: 10px;
+    background: rgba(255,255,255,0.08); color: #d5e2ff;
+  }
+  .note-badge.n8 { background: rgba(43,224,122,0.16); color: #8affc1; }
+  .note-badge.n7 { background: rgba(255,208,38,0.16); color: #ffe485; }
+
+  /* Primary CTA */
+  .cta-btn {
+    width: 100%; padding: 15px 18px; border: none; border-radius: 16px;
+    background: linear-gradient(95deg, #ff3b8d 0%, #ff7a2f 48%, #00d4ff 100%);
+    color: #fff; font-size: 17px; font-weight: 900; letter-spacing: 0.04em;
+    cursor: pointer; box-shadow: 0 8px 26px rgba(255,59,141,0.35);
+    transition: transform 0.12s;
+  }
+  .cta-btn:active { transform: scale(0.98); }
+  .btn-secondary {
+    width: 100%; padding: 11px 14px; border-radius: 13px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.06);
+    color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn-secondary:active { transform: scale(0.98); }
+
+  /* Game Canvas & Pause Overlay */
+  #game-canvas { display: block; width: 100%; height: 100%; }
+  #pause-overlay {
+    display: none; position: fixed; inset: 0; z-index: 80;
+    background: rgba(6,8,18,0.84); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  #pause-overlay.show { display: flex; }
+  .pause-box {
+    width: 100%; max-width: 320px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 20px; text-align: center;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+
+  /* Modal (Calibration & Session Leaderboard) */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(4,6,14,0.82); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center; padding: 12px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal-sheet {
+    width: 100%; max-width: 480px; max-height: 86dvh;
+    background: #101426; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 20px; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+  }
+  .modal-hdr {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+    background: #141931;
+  }
+  .modal-hdr h2 { margin: 0; font-size: 17px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+  .modal-close {
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.06); color: #fff; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal-body { flex: 1 1 auto; overflow-y: auto; padding: 14px 16px 18px; }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 12px; }
+  .cal-slot {
+    padding: 8px 4px; border-radius: 11px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.035); text-align: center; cursor: pointer;
+    position: relative; transition: all 0.14s;
+  }
+  .cal-slot.active { border-color: var(--accent); background: rgba(0,212,255,0.16); box-shadow: 0 0 12px rgba(0,212,255,0.28); }
+  .cal-slot .slot-n { font-size: 13px; font-weight: 900; }
+  .cal-slot .slot-hz { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cal-slot .slot-ok {
+    position: absolute; top: 3px; right: 4px; font-size: 10px; color: var(--green); font-weight: 900;
+  }
+
+  .cal-stage {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px; text-align: center; margin-bottom: 12px;
+  }
+  .cal-ring-wrap { position: relative; width: 156px; height: 156px; margin: 8px auto; }
+  .cal-ring-center {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .cal-hz-big { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .cal-note-sub { font-size: 13px; color: var(--accent); font-weight: 800; }
+
+  /* End Screen */
+  .grade-hero {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 16px; border-radius: 18px;
+    background: linear-gradient(135deg, rgba(156,91,255,0.22), rgba(0,212,255,0.16));
+    border: 1px solid rgba(121,201,255,0.35); margin-bottom: 12px;
+  }
+  .grade-letter {
+    font-size: 56px; font-weight: 900; line-height: 1;
+    background: linear-gradient(180deg, #fff5a8, #ffd026 55%, #ff7a2f);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 12px rgba(255,208,38,0.45));
+  }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+  .stat-cell {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 4px; text-align: center;
+  }
+  .stat-v { font-size: 15px; font-weight: 900; }
+  .stat-k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* Podium */
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin: 14px 0 12px; }
+  .pod-col {
+    flex: 1; border-radius: 14px 14px 8px 8px; padding: 10px 6px; text-align: center;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+  }
+  .pod-1 { order: 2; min-height: 144px; background: linear-gradient(180deg, rgba(255,208,38,0.24), rgba(255,122,47,0.10)); border-color: rgba(255,208,38,0.55); }
+  .pod-2 { order: 1; min-height: 122px; background: linear-gradient(180deg, rgba(192,212,255,0.18), rgba(255,255,255,0.04)); border-color: rgba(192,212,255,0.4); }
+  .pod-3 { order: 3; min-height: 108px; background: linear-gradient(180deg, rgba(255,146,92,0.18), rgba(255,255,255,0.04)); border-color: rgba(255,146,92,0.4); }
+  .pod-medal { font-size: 22px; }
+  .pod-note { font-size: 15px; font-weight: 900; margin: 2px 0; }
+  .pod-title { font-size: 10.5px; color: #ffe485; font-weight: 700; line-height: 1.2; margin-bottom: 4px; }
+  .pod-pts { font-size: 12px; font-weight: 800; color: #fff; }
+  .pod-acc { font-size: 10.5px; color: var(--muted); }
+
+  .rank-list { display: flex; flex-direction: column; gap: 6px; }
+  .rank-row {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border-radius: 11px; background: rgba(255,255,255,0.035); border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .rank-pos { width: 22px; font-weight: 900; color: var(--muted); text-align: center; }
+  .rank-dot { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11px; color: #080a14; flex-shrink: 0; }
+  .rank-main { flex: 1; min-width: 0; }
+  .rank-top { display: flex; align-items: center; gap: 6px; font-weight: 800; }
+  .rank-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank-right { text-align: right; flex-shrink: 0; }
+  .rank-grade { display: inline-block; padding: 2px 7px; border-radius: 6px; font-weight: 900; font-size: 11px; background: rgba(255,255,255,0.1); }
+
+  /* Toast */
+  #toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+    background: #141b33; border: 1px solid rgba(43,224,122,0.55); color: #eafff3;
+    padding: 10px 16px; border-radius: 14px; font-size: 13px; font-weight: 800;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.55); opacity: 0; pointer-events: none;
+    transition: all 0.22s; z-index: 200; text-align: center; max-width: 90vw;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .levelup-btn {
+    width: 100%; padding: 13px; border-radius: 14px; border: none;
+    background: linear-gradient(95deg, #ffd026, #ff7a2f); color: #160c00;
+    font-size: 15px; font-weight: 900; cursor: pointer; margin-bottom: 8px;
+  }
+  .cleared-badge {
+    padding: 11px; border-radius: 14px; text-align: center; margin-bottom: 8px;
+    background: rgba(255,208,38,0.16); border: 1px solid rgba(255,208,38,0.5);
+    color: #ffe88f; font-weight: 900; font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== SETUP SCREEN ==================== -->
+<div id="setup-screen" class="screen active">
+  <div class="top-bar">
+    <div class="badge-pill">🎺 8-Whistle Arcade</div>
+    <div class="top-actions">
+      <button class="btn-mini alt" id="btn-open-session">🏆 Scores</button>
+      <button class="btn-mini" id="btn-export-html">💾 Save HTML</button>
+    </div>
+  </div>
+
+  <div class="hero">
+    <h1>🎺 Toot Toot Revolution</h1>
+    <p>Tabletop Whistle Rhythm Showdown — place your phone flat in the center!</p>
+  </div>
+
+  <!-- Seat Wheel Card -->
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-title">Locked 8-Note Seat Wheel</div>
+      <div class="badge-pill" id="players-badge" style="background:rgba(156,91,255,0.2);color:#e2d1ff;border-color:rgba(156,91,255,0.45);">8 Players</div>
+    </div>
+    <div class="card-sub">Clockwise 1•C → 8•C↑ (never changes seats!) — tap any wedge to hear its whistle</div>
+    <div class="wheel-wrap">
+      <svg id="setup-wheel" viewBox="0 0 300 300"></svg>
+    </div>
+    <div class="seg-label">Number of Players</div>
+    <div class="btn-row" id="player-count-row"></div>
+  </div>
+
+  <!-- Mic & Calibration Card -->
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-title">🎙️ Mic &amp; Whistle Calibration</div>
+      <span id="mic-badge" class="status-badge status-off">MIC OFF</span>
+    </div>
+    <div class="card-sub">Blow a whistle to test — matching wedge lights up above. Tap rings during play works too!</div>
+
+    <div class="btn-row" style="margin-bottom:10px;">
+      <button class="pill-btn active" id="btn-toggle-mic">🎙️ Enable Mic</button>
+      <button class="pill-btn" id="btn-open-cal">🎯 Calibrate Whistles</button>
+    </div>
+
+    <div id="mic-alert" class="alert-box"></div>
+
+    <div class="mic-readout">
+      <span>Detected: <strong id="setup-hz">--- Hz</strong></span>
+      <span id="setup-note-match">Silent</span>
+    </div>
+    <div class="meter-track">
+      <div class="meter-fill" id="setup-meter"></div>
+      <div class="meter-gate-mark" id="setup-gate-mark" style="left:35%;"></div>
+    </div>
+
+    <div class="seg-label" style="margin-top:8px;">Tuning Preset <span id="cal-saved-pill" style="color:var(--green);margin-left:4px;"></span></div>
+    <div class="btn-row" id="preset-row">
+      <button class="pill-btn" data-preset="C4">C4–C5</button>
+      <button class="pill-btn active" data-preset="C5">C5–C6</button>
+      <button class="pill-btn" data-preset="C6">C6–C7</button>
+      <button class="pill-btn" data-preset="SAVED" id="preset-saved-btn" style="display:none;">★ Saved</button>
+    </div>
+
+    <div class="slider-row">
+      <span>Gate:</span>
+      <input type="range" id="gate-slider" min="-70" max="-24" value="-54" />
+      <span id="gate-val" style="width:48px;text-align:right;">-54 dB</span>
+    </div>
+    <div class="seg-label">Pitch Tolerance</div>
+    <div class="btn-row" id="tol-row">
+      <button class="pill-btn" data-tol="40">Strict ±40¢</button>
+      <button class="pill-btn active" data-tol="68">Normal ±68¢</button>
+      <button class="pill-btn" data-tol="95">Forgiving ±95¢</button>
+    </div>
+  </div>
+
+  <!-- Song & Difficulty Card -->
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-title">🎵 Pick a Song (7 or 8 Whistles)</div>
+      <span id="song-count-lbl" style="font-size:11px;color:var(--muted);">24 songs</span>
+    </div>
+
+    <div class="cat-row" id="cat-row">
+      <button class="cat-btn active" data-cat="all">All (24)</button>
+      <button class="cat-btn" data-cat="christmas">🎄 Christmas</button>
+      <button class="cat-btn" data-cat="nursery">🧸 Nursery &amp; Folk</button>
+      <button class="cat-btn" data-cat="classic">🎻 Classic</button>
+      <button class="cat-btn" data-cat="pop">🎬 Pop &amp; Movie</button>
+    </div>
+
+    <button class="mystery-btn" id="btn-mystery">🎲 Pick Random Mystery Song (Hide Title!)</button>
+    <div class="mystery-banner" id="mystery-banner">🕵️ Mystery Song Loaded — Title stays hidden until you reveal it at the end!</div>
+
+    <div class="song-grid" id="song-grid"></div>
+
+    <div class="seg-label">Difficulty (Same Song, More Intricate!)</div>
+    <div class="btn-row" id="diff-row">
+      <button class="pill-btn diff-easy" data-diff="easy">🌱 Easy</button>
+      <button class="pill-btn diff-medium active" data-diff="medium">⚡ Medium</button>
+      <button class="pill-btn diff-hard" data-diff="hard">🔥 Hard (Chords!)</button>
+    </div>
+
+    <div class="seg-label">Tempo &amp; Metronome</div>
+    <div class="btn-row" id="tempo-row">
+      <button class="pill-btn" data-tempo="0.75">0.75× Slow</button>
+      <button class="pill-btn active" data-tempo="1">1.0× Normal</button>
+      <button class="pill-btn" data-tempo="1.25">1.25× Fast</button>
+      <button class="pill-btn active" id="btn-metro">🪵 Click: ON</button>
+    </div>
+  </div>
+
+  <button class="cta-btn" id="btn-start-game">🚀 START SHOWDOWN!</button>
+</div>
+
+<!-- ==================== GAMEPLAY SCREEN ==================== -->
+<div id="game-screen">
+  <canvas id="game-canvas"></canvas>
+  <div id="pause-overlay">
+    <div class="pause-box">
+      <h2 style="margin:0;font-size:22px;">⏸️ Paused</h2>
+      <p style="margin:0;font-size:12px;color:var(--muted);" id="pause-song-lbl"></p>
+      <button class="cta-btn" id="btn-resume">▶ Resume</button>
+      <button class="btn-secondary" id="btn-restart-song">↺ Restart Song</button>
+      <button class="btn-secondary" id="btn-quit-setup">← Back to Setup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== END / REVEAL SCREEN ==================== -->
+<div id="end-screen" class="screen">
+  <div class="top-bar">
+    <div class="badge-pill">🏁 Song Complete</div>
+    <button class="btn-mini alt" id="btn-back-setup-top">← Setup</button>
+  </div>
+
+  <div class="card" style="text-align:center;">
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;font-weight:800;" id="end-meta-line"></div>
+    <h2 id="end-song-title" style="margin:6px 0 10px;font-size:24px;">🕵️ Mystery Song</h2>
+    <div class="btn-row" style="margin-bottom:6px;">
+      <button class="pill-btn active" id="btn-reveal-title" style="display:none;">🔓 Reveal Song Title</button>
+      <button class="pill-btn" id="btn-hear-song">🔊 Hear How It Sounds</button>
+    </div>
+  </div>
+
+  <div class="grade-hero">
+    <div>
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:800;">Group Grade</div>
+      <div class="grade-letter" id="end-grade">S</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;" id="end-score">0</div>
+      <div style="font-size:12px;color:#8affc1;font-weight:800;" id="end-acc">0% Accuracy</div>
+      <div style="font-size:11.5px;color:var(--gold);font-weight:700;" id="end-combo">Max Group Combo: 0×</div>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-cell"><div class="stat-v" style="color:#00e5ff;" id="st-perf">0</div><div class="stat-k">Perfect</div></div>
+    <div class="stat-cell"><div class="stat-v" style="color:#2be07a;" id="st-great">0</div><div class="stat-k">Great</div></div>
+    <div class="stat-cell"><div class="stat-v" style="color:#ffd026;" id="st-good">0</div><div class="stat-k">Good</div></div>
+    <div class="stat-cell"><div class="stat-v" style="color:#ff547a;" id="st-miss">0</div><div class="stat-k">Miss</div></div>
+  </div>
+
+  <div id="levelup-container"></div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-title">🏆 Whistle Rankings</div>
+      <div style="display:flex;gap:4px;">
+        <button class="cat-btn active" id="tab-this-song">🎯 This Song</button>
+        <button class="cat-btn" id="tab-session-totals">👑 Session</button>
+      </div>
+    </div>
+    <div id="podium-area" class="podium"></div>
+    <div id="rank-list" class="rank-list"></div>
+  </div>
+
+  <div class="btn-row" style="margin-top:8px;">
+    <button class="btn-secondary" style="flex:1;" id="btn-replay-same">↺ Replay</button>
+    <button class="cta-btn" style="flex:1.4;padding:12px;" id="btn-next-mystery">🎲 Next Mystery</button>
+  </div>
+  <button class="btn-secondary" style="margin-top:8px;" id="btn-back-setup">← Back to Setup</button>
+</div>
+
+<!-- ==================== CALIBRATION MODAL ==================== -->
+<div id="cal-modal" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-hdr">
+      <h2>🎯 Calibrate Whistles</h2>
+      <button class="modal-close" id="btn-close-cal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="cal-grid" id="cal-grid"></div>
+
+      <div id="cal-mic-alert" class="alert-box"></div>
+      <button class="cta-btn" id="btn-cal-mic" style="padding:11px;font-size:14px;margin-bottom:10px;">🎙️ Enable Microphone</button>
+
+      <div class="cal-stage">
+        <div style="font-size:18px;font-weight:900;" id="cal-active-title">Whistle 1 • C</div>
+        <div style="font-size:12px;color:var(--muted);" id="cal-active-target">Target ~523 Hz</div>
+
+        <div class="cal-ring-wrap">
+          <svg viewBox="0 0 160 160" width="156" height="156">
+            <circle cx="80" cy="80" r="68" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="10"/>
+            <circle id="cal-progress-arc" cx="80" cy="80" r="68" fill="none" stroke="#00d4ff" stroke-width="10"
+              stroke-linecap="round" stroke-dasharray="427.26" stroke-dashoffset="427.26" transform="rotate(-90 80 80)"/>
+          </svg>
+          <div class="cal-ring-center">
+            <div class="cal-hz-big" id="cal-live-hz">--- Hz</div>
+            <div class="cal-note-sub" id="cal-live-note">Blow steady!</div>
+          </div>
+        </div>
+
+        <div style="font-size:12px;color:#ffd026;min-height:18px;font-weight:700;" id="cal-status-msg">Blow Whistle 1 steadily for 0.5s to lock in</div>
+
+        <div class="meter-track" style="margin-top:8px;">
+          <div class="meter-fill" id="cal-meter"></div>
+          <div class="meter-gate-mark" id="cal-gate-mark" style="left:35%;"></div>
+        </div>
+        <div class="slider-row">
+          <span>Gate:</span>
+          <input type="range" id="cal-gate-slider" min="-70" max="-24" value="-54" />
+          <span id="cal-gate-val" style="width:48px;text-align:right;">-54 dB</span>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button class="pill-btn" id="btn-cal-ref">🔊 Reference</button>
+        <button class="pill-btn" id="btn-cal-minus">-5 Hz</button>
+        <button class="pill-btn" id="btn-cal-plus">+5 Hz</button>
+      </div>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button class="pill-btn" id="btn-cal-prev">← Prev</button>
+        <button class="pill-btn" id="btn-cal-redo">↺ Redo</button>
+        <button class="pill-btn" id="btn-cal-skip">Skip →</button>
+      </div>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button class="pill-btn" id="btn-cal-autofill">✨ Auto-fill 2–8 from #1</button>
+      </div>
+      <div class="btn-row">
+        <button class="pill-btn" data-calpreset="C4">C4–C5</button>
+        <button class="pill-btn" data-calpreset="C5">C5–C6</button>
+        <button class="pill-btn" data-calpreset="C6">C6–C7</button>
+        <button class="pill-btn" id="btn-cal-reset-saved" style="color:#ff8aa8;">🗑 Reset</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SESSION LEADERBOARD MODAL ==================== -->
+<div id="session-modal" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-hdr">
+      <h2>👑 Session Leaderboard</h2>
+      <button class="modal-close" id="btn-close-session">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;" id="session-summary-line">No songs played yet this session.</div>
+      <div id="session-podium" class="podium"></div>
+      <div id="session-rank-list" class="rank-list" style="margin-bottom:12px;"></div>
+      <button class="btn-secondary" id="btn-reset-session" style="color:#ff8aa8;border-color:rgba(255,59,107,0.4);">🗑 Reset Session Scores</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /*__BAKED_CALIBRATION_START__*/const BAKED_CALIBRATION = null;/*__BAKED_CALIBRATION_END__*/
+
+  const STORAGE_CAL = 'ttr_saved_calibration_v2';
+  const STORAGE_SESS = 'ttr_session_stats_v2';
+
+  const SCALE = [
+    { deg: 1, name: 'C',  label: '1•C',  color: '#ff3b6b', dark: '#56152a', semi: 0 },
+    { deg: 2, name: 'D',  label: '2•D',  color: '#ff7a2f', dark: '#592912', semi: 2 },
+    { deg: 3, name: 'E',  label: '3•E',  color: '#ffd026', dark: '#59480c', semi: 4 },
+    { deg: 4, name: 'F',  label: '4•F',  color: '#2be07a', dark: '#124e2d', semi: 5 },
+    { deg: 5, name: 'G',  label: '5•G',  color: '#00d4ff', dark: '#0b4658', semi: 7 },
+    { deg: 6, name: 'A',  label: '6•A',  color: '#4b8bff', dark: '#183264', semi: 9 },
+    { deg: 7, name: 'B',  label: '7•B',  color: '#9c5bff', dark: '#391d64', semi: 11 },
+    { deg: 8, name: 'C↑', label: '8•C↑', color: '#ff4fd8', dark: '#5c1a4e', semi: 12 }
+  ];
+
+  const PRESETS = {
+    C4: [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25],
+    C5: [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50],
+    C6: [1046.50, 1174.66, 1318.51, 1396.91, 1567.98, 1760.00, 1975.53, 2093.00]
+  };
+
+  const CAT_ICONS = { christmas: '🎄', nursery: '🧸', classic: '🎻', pop: '🎬' };
+  const SONGS = [{"id":"joy-to-the-world","title":"Joy to the World","category":"christmas","bpm":108,"notes":[[8,0,1.5],[7,1.5,0.5],[6,2,1],[5,3,1.5],[4,4.5,0.5],[3,5,1],[2,6,1],[1,7,1.5],[5,8.5,0.5],[6,9,1.5],[6,10.5,0.5],[7,11,1.5],[7,12.5,0.5],[8,13,2],[8,15.5,0.5],[8,16,0.5],[7,16.5,0.5],[6,17,0.5],[5,17.5,0.5],[5,18,0.75],[4,18.75,0.25],[3,19,1],[8,20,0.5],[8,20.5,0.5],[7,21,0.5],[6,21.5,0.5],[5,22,0.5],[5,22.5,0.75],[4,23.25,0.25],[3,23.5,1],[3,24.5,0.5],[3,25,0.5],[3,25.5,0.5],[3,26,0.5],[4,26.5,0.5],[5,27,1.5],[4,28.5,0.25],[3,28.75,0.25],[2,29,0.5],[2,29.5,0.5],[2,30,0.5],[3,30.5,0.5],[4,31,1.5],[3,32.5,0.25],[2,32.75,0.25],[1,33,0.5],[8,33.5,1],[6,34.5,0.5],[5,35,0.75],[4,35.75,0.25],[3,36,0.5],[4,36.5,0.5],[3,37,1],[2,38,1],[1,39,2]]},{"id":"we-wish-you","title":"We Wish You a Merry Christmas","category":"christmas","bpm":120,"notes":[[1,0,1],[4,1,1],[4,2,0.5],[5,2.5,0.5],[4,3,0.5],[3,3.5,0.5],[2,4,1],[2,5,1],[2,6,1],[5,7,1],[5,8,0.5],[6,8.5,0.5],[5,9,0.5],[4,9.5,0.5],[3,10,1],[1,11,1],[1,12,1],[6,13,1],[6,14,0.5],[7,14.5,0.5],[6,15,0.5],[5,15.5,0.5],[4,16,1],[2,17,1],[1,18,0.5],[1,18.5,0.5],[2,19,1],[5,20,1],[3,21,1],[4,22,2],[1,24,1],[4,25,1],[4,26,1],[4,27,1],[3,28,2],[3,30,1],[4,31,1],[3,32,1],[2,33,1],[1,34,2],[5,36,1],[6,37,1],[5,38,1],[4,39,1],[8,40,1],[1,41,1],[1,42,0.5],[1,42.5,0.5],[2,43,1],[5,44,1],[3,45,1],[4,46,2]]},{"id":"deck-the-halls","title":"Deck the Halls","category":"christmas","bpm":118,"notes":[[5,0,1.5],[4,1.5,0.5],[3,2,1],[2,3,1],[1,4,1],[2,5,1],[3,6,1],[1,7,1],[2,8,0.5],[3,8.5,0.5],[4,9,0.5],[2,9.5,0.5],[3,10,1.5],[2,11.5,0.5],[1,12,1],[2,13,1],[1,14,2],[5,16,1.5],[4,17.5,0.5],[3,18,1],[2,19,1],[1,20,1],[2,21,1],[3,22,1],[1,23,1],[2,24,0.5],[3,24.5,0.5],[4,25,0.5],[2,25.5,0.5],[3,26,1.5],[2,27.5,0.5],[1,28,2],[2,30,1.5],[3,31.5,0.5],[4,32,1],[2,33,1],[3,34,1.5],[4,35.5,0.5],[5,36,1],[2,37,1],[3,38,0.5],[4,38.5,0.5],[5,39,1],[6,40,0.5],[7,40.5,0.5],[8,41,1],[7,42,1],[6,43,1],[5,44,2],[5,46,1.5],[4,47.5,0.5],[3,48,1],[2,49,1],[1,50,1],[2,51,1],[3,52,1],[1,53,1],[6,54,0.5],[6,54.5,0.5],[6,55,0.5],[6,55.5,0.5],[5,56,1.5],[4,57.5,0.5],[3,58,1],[2,59,1],[1,60,2]]},{"id":"silent-night","title":"Silent Night","category":"christmas","bpm":88,"notes":[[5,0,1.5],[6,1.5,0.5],[5,2,1],[3,3,3],[5,6,1.5],[6,7.5,0.5],[5,8,1],[3,9,3],[8,12,2],[8,14,1],[7,15,3],[6,18,2],[6,20,1],[5,21,3],[6,24,2],[6,26,1],[8,27,1.5],[7,28.5,0.5],[6,29,1],[5,30,1.5],[6,31.5,0.5],[5,32,1],[3,33,3],[8,36,2],[8,38,1],[8,39,1.5],[7,40.5,0.5],[6,41,1],[8,42,3],[5,45,3],[5,48,1.5],[3,49.5,0.5],[1,50,1],[4,51,1.5],[3,52.5,0.5],[2,53,1],[1,54,3]]},{"id":"hark-the-herald","title":"Hark! The Herald Angels Sing","category":"christmas","bpm":112,"notes":[[1,0,1],[4,1,1],[4,2,1.5],[3,3.5,0.5],[4,4,1],[6,5,1],[6,6,1],[5,7,1],[8,8,1],[8,9,1],[8,10,1.5],[7,11.5,0.5],[6,12,1],[5,13,1],[6,14,2],[1,16,1],[4,17,1],[4,18,1.5],[3,19.5,0.5],[4,20,1],[6,21,1],[6,22,1],[5,23,1],[8,24,1],[5,25,1],[5,26,1.5],[3,27.5,0.5],[3,28,1],[2,29,1],[1,30,2],[8,32,1],[8,33,1],[8,34,1],[4,35,1],[7,36,1],[6,37,1],[6,38,1],[5,39,1],[8,40,1],[8,41,1],[8,42,1],[4,43,1],[7,44,1],[6,45,1],[6,46,1],[5,47,1],[8,48,1.5],[6,49.5,0.5],[5,50,1],[4,51,1],[3,52,1],[4,53,1],[5,54,2],[1,56,1],[6,57,1],[6,58,1.5],[5,59.5,0.5],[4,60,1],[3,61,1],[4,62,2]]},{"id":"jingle-bell-rock","title":"Jingle Bell Rock","category":"christmas","bpm":124,"notes":[[8,0,0.5],[8,0.5,0.5],[8,1,1],[7,2,0.5],[7,2.5,0.5],[7,3,1],[6,4,0.5],[7,4.5,0.5],[6,5,1],[3,6,2],[6,8,0.5],[7,8.5,0.5],[6,9,1],[3,10,1],[5,11,1],[6,12,0.5],[7,12.5,0.5],[6,13,1],[4,14,2],[2,16,0.5],[3,16.5,0.5],[4,17,0.5],[5,17.5,0.5],[6,18,1],[5,19,1],[2,20,0.5],[3,20.5,0.5],[4,21,0.5],[5,21.5,0.5],[6,22,2],[6,24,0.5],[6,24.5,0.5],[7,25,1],[6,26,1],[5,27,1],[4,28,1],[5,29,1],[3,30,2],[8,32,0.5],[8,32.5,0.5],[8,33,1],[7,34,0.5],[7,34.5,0.5],[7,35,1],[6,36,0.5],[7,36.5,0.5],[6,37,1],[3,38,2],[6,40,0.5],[7,40.5,0.5],[6,41,1],[5,42,1],[4,43,1],[3,44,1],[2,45,1],[3,46,2]]},{"id":"row-row-boat","title":"Row, Row, Row Your Boat","category":"nursery","bpm":110,"notes":[[1,0,1.5],[1,1.5,1.5],[1,3,1],[2,4,0.5],[3,4.5,1.5],[3,6,1],[2,7,0.5],[3,7.5,1],[4,8.5,0.5],[5,9,3],[8,12,0.5],[8,12.5,0.5],[8,13,0.5],[5,13.5,0.5],[5,14,0.5],[5,14.5,0.5],[3,15,0.5],[3,15.5,0.5],[3,16,0.5],[1,16.5,0.5],[1,17,0.5],[1,17.5,0.5],[5,18,1],[4,19,0.5],[3,19.5,1],[2,20.5,0.5],[1,21,2.5],[5,24,1],[6,25,0.5],[7,25.5,1],[8,26.5,1.5],[7,28,0.5],[6,28.5,0.5],[5,29,1],[4,30,0.5],[3,30.5,1],[2,31.5,0.5],[1,32,2]]},{"id":"old-macdonald","title":"Old MacDonald Had a Farm","category":"nursery","bpm":116,"notes":[[4,0,1],[4,1,1],[4,2,1],[1,3,1],[2,4,1],[2,5,1],[1,6,2],[6,8,1],[6,9,1],[5,10,1],[5,11,1],[4,12,3],[1,15,1],[4,16,1],[4,17,1],[4,18,1],[1,19,1],[2,20,1],[2,21,1],[1,22,2],[6,24,1],[6,25,1],[5,26,1],[5,27,1],[4,28,3],[3,31,1],[4,32,0.5],[4,32.5,0.5],[4,33,1],[4,34,0.5],[4,34.5,0.5],[4,35,1],[7,36,0.5],[7,36.5,0.5],[6,37,0.5],[6,37.5,0.5],[5,38,0.5],[5,38.5,0.5],[4,39,1],[4,40,1],[4,41,1],[4,42,1],[1,43,1],[2,44,1],[2,45,1],[1,46,2],[6,48,1],[6,49,1],[5,50,1],[5,51,1],[4,52,2]]},{"id":"itsy-bitsy","title":"Itsy Bitsy Spider","category":"nursery","bpm":112,"notes":[[1,0,0.5],[4,0.5,1],[4,1.5,0.5],[4,2,1],[5,3,0.5],[6,3.5,1.5],[6,5,1],[6,6,0.5],[5,6.5,1],[4,7.5,0.5],[5,8,1],[6,9,0.5],[4,9.5,2.5],[6,12,1],[6,13,0.5],[7,13.5,1],[8,14.5,1.5],[8,16,1.5],[7,17.5,1],[6,18.5,0.5],[7,19,1],[8,20,0.5],[6,20.5,2.5],[4,23,1],[4,24,0.5],[5,24.5,1],[6,25.5,1.5],[6,27,1],[5,28,1],[4,29,0.5],[5,29.5,1],[6,30.5,0.5],[4,31,2],[1,33,0.5],[2,33.5,0.5],[3,34,0.5],[4,34.5,1],[4,35.5,0.5],[4,36,1],[5,37,0.5],[6,37.5,1.5],[6,39,1],[5,40,1],[4,41,0.5],[5,41.5,1],[6,42.5,0.5],[4,43,2]]},{"id":"little-teapot","title":"I'm a Little Teapot","category":"nursery","bpm":114,"notes":[[1,0,0.5],[2,0.5,0.5],[3,1,0.5],[4,1.5,0.5],[5,2,1],[8,3,1],[6,4,0.5],[8,4.5,0.5],[5,5,2.5],[4,8,0.5],[4,8.5,0.5],[4,9,0.5],[3,9.5,1],[3,10.5,1],[2,12,0.5],[2,12.5,0.5],[2,13,0.5],[1,13.5,2],[1,16,0.5],[2,16.5,0.5],[3,17,0.5],[4,17.5,0.5],[5,18,1],[8,19,1],[6,20,0.5],[8,20.5,0.5],[5,21,2],[8,24,1],[6,25,0.5],[5,25.5,0.5],[4,26,1],[3,27,0.5],[2,27.5,0.5],[1,28,2.5]]},{"id":"old-smoky","title":"On Top of Old Smoky","category":"nursery","bpm":106,"notes":[[1,0,1],[1,1,1],[3,2,1],[5,3,1],[8,4,3],[6,7,2],[4,9,1],[5,10,1],[6,11,1],[5,12,3],[5,15,2],[1,17,1],[1,18,1],[3,19,1],[5,20,1],[5,21,3],[2,24,2],[3,26,1],[4,27,1],[3,28,1],[2,29,1],[1,30,3],[1,33,1],[3,34,1],[5,35,1],[8,36,2],[6,38,1],[5,39,1],[4,40,1],[3,41,1],[2,42,1],[1,43,3]]},{"id":"scarborough-fair","title":"Scarborough Fair","category":"nursery","bpm":98,"notes":[[2,0,2],[2,2,1],[6,3,2],[6,5,1],[3,6,1],[4,7,1],[3,8,1],[2,9,3],[5,12,1],[6,13,1],[7,14,1],[8,15,1.5],[7,16.5,0.5],[6,17,1],[5,18,1],[6,19,2],[8,22,2],[8,24,1],[7,25,1.5],[6,26.5,0.5],[5,27,1],[4,28,1],[3,29,1],[2,30,2],[6,33,2],[5,35,1],[4,36,1],[3,37,1],[2,38,1],[3,39,1],[2,40,3]]},{"id":"ode-to-joy","title":"Ode to Joy","category":"classic","bpm":116,"notes":[[3,0,1],[3,1,1],[4,2,1],[5,3,1],[5,4,1],[4,5,1],[3,6,1],[2,7,1],[1,8,1],[1,9,1],[2,10,1],[3,11,1],[3,12,1.5],[2,13.5,0.5],[2,14,2],[3,16,1],[3,17,1],[4,18,1],[5,19,1],[5,20,1],[4,21,1],[3,22,1],[2,23,1],[1,24,1],[1,25,1],[2,26,1],[3,27,1],[2,28,1.5],[1,29.5,0.5],[1,30,2],[2,32,1],[2,33,1],[3,34,1],[1,35,1],[2,36,1],[3,37,0.5],[4,37.5,0.5],[3,38,1],[1,39,1],[2,40,1],[3,41,0.5],[4,41.5,0.5],[3,42,1],[2,43,1],[1,44,1],[2,45,1],[5,46,2],[6,48,1],[7,49,1],[8,50,1.5],[7,51.5,0.5],[6,52,1],[5,53,1],[4,54,1],[3,55,1],[2,56,1],[3,57,1],[4,58,1],[3,59,1],[2,60,1.5],[1,61.5,0.5],[1,62,2]]},{"id":"canon-in-d","title":"Pachelbel's Canon","category":"classic","bpm":100,"notes":[[8,0,2],[7,2,2],[6,4,2],[5,6,2],[4,8,2],[3,10,2],[4,12,2],[5,14,2],[3,16,1],[5,17,1],[8,18,1],[7,19,1],[6,20,1],[3,21,1],[5,22,1],[7,23,1],[6,24,1],[4,25,1],[3,26,1],[5,27,1],[4,28,1],[6,29,1],[5,30,1],[2,31,1],[1,32,0.5],[2,32.5,0.5],[3,33,0.5],[4,33.5,0.5],[5,34,0.5],[4,34.5,0.5],[3,35,0.5],[2,35.5,0.5],[1,36,0.5],[3,36.5,0.5],[5,37,0.5],[6,37.5,0.5],[7,38,0.5],[8,38.5,0.5],[7,39,0.5],[6,39.5,0.5],[5,40,1],[4,41,1],[3,42,1],[2,43,1],[1,44,2]]},{"id":"vivaldi-spring","title":"Spring (The Four Seasons)","category":"classic","bpm":122,"notes":[[1,0,0.5],[3,0.5,1],[3,1.5,1],[3,2.5,1],[2,3.5,0.5],[1,4,0.5],[5,4.5,2],[5,6.5,0.5],[4,7,0.5],[3,7.5,1],[3,8.5,1],[3,9.5,1],[2,10.5,0.5],[1,11,0.5],[5,11.5,2],[5,13.5,0.5],[4,14,0.5],[3,14.5,1],[4,15.5,0.5],[5,16,0.5],[4,16.5,1],[3,17.5,1],[2,18.5,2],[1,21,0.5],[5,21.5,1],[4,22.5,0.5],[3,23,0.5],[4,23.5,1],[5,24.5,1],[6,25.5,1],[5,26.5,1],[6,27.5,0.5],[7,28,0.5],[8,28.5,1],[7,29.5,0.5],[6,30,0.5],[5,30.5,1],[4,31.5,0.5],[3,32,0.5],[2,32.5,1],[3,33.5,0.5],[4,34,0.5],[3,34.5,1],[2,35.5,1],[1,36.5,2]]},{"id":"happy-birthday","title":"Happy Birthday","category":"classic","bpm":106,"notes":[[1,0,0.75],[1,0.75,0.25],[2,1,1],[1,2,1],[4,3,1],[3,4,2],[1,6,0.75],[1,6.75,0.25],[2,7,1],[1,8,1],[5,9,1],[4,10,2],[1,12,0.75],[1,12.75,0.25],[8,13,1],[6,14,1],[4,15,1],[3,16,1],[2,17,2],[7,19,0.75],[7,19.75,0.25],[6,20,1],[4,21,1],[5,22,1],[4,23,2.5],[1,26,0.75],[1,26.75,0.25],[8,27,1],[6,28,1],[4,29,1],[3,30,1],[2,31,1.5],[7,33,0.75],[7,33.75,0.25],[6,34,1],[4,35,1],[5,36,1],[4,37,2.5]]},{"id":"amazing-grace","title":"Amazing Grace","category":"classic","bpm":92,"notes":[[1,0,1],[4,1,2],[6,3,0.5],[4,3.5,0.5],[6,4,2],[5,6,1],[4,7,2],[2,9,1],[1,10,2],[1,12,1],[4,13,2],[6,15,0.5],[4,15.5,0.5],[6,16,2],[5,18,1],[8,19,3],[6,22,1],[8,23,2],[6,25,0.5],[4,25.5,0.5],[6,26,2],[5,28,1],[4,29,2],[2,31,1],[1,32,2],[1,34,1],[4,35,2],[6,37,0.5],[5,37.5,0.5],[4,38,1],[3,39,1],[2,40,1],[1,41,3]]},{"id":"auld-lang-syne","title":"Auld Lang Syne","category":"classic","bpm":100,"notes":[[1,0,1],[4,1,1.5],[3,2.5,0.5],[4,3,1],[6,4,1],[5,5,1.5],[4,6.5,0.5],[5,7,1],[6,8,1],[4,9,1.5],[4,10.5,0.5],[6,11,1],[8,12,1],[7,13,3],[8,16,1],[6,17,1.5],[6,18.5,0.5],[4,19,1],[5,20,1.5],[4,21.5,0.5],[5,22,1],[6,23,1],[4,24,1.5],[2,25.5,0.5],[2,26,1],[1,27,1],[4,28,3],[8,31,1],[6,32,1.5],[4,33.5,0.5],[5,34,1],[6,35,1],[4,36,1.5],[2,37.5,0.5],[1,38,1],[4,39,3]]},{"id":"star-wars","title":"Star Wars Main Theme","category":"pop","bpm":108,"notes":[[1,0,2],[5,2,2],[4,4,0.5],[3,4.5,0.5],[2,5,0.5],[8,5.5,2],[5,7.5,1],[4,8.5,0.5],[3,9,0.5],[2,9.5,0.5],[8,10,2],[5,12,1],[4,13,0.5],[3,13.5,0.5],[4,14,0.5],[2,14.5,2.5],[1,17,1],[1,18,1],[5,19,2],[4,21,0.5],[3,21.5,0.5],[2,22,0.5],[8,22.5,2],[5,24.5,1],[6,25.5,1],[5,26.5,0.5],[4,27,0.5],[3,27.5,0.5],[4,28,0.5],[5,28.5,1],[2,29.5,1.5],[1,31,2]]},{"id":"over-the-rainbow","title":"Over the Rainbow","category":"pop","bpm":92,"notes":[[1,0,2],[8,2,2],[7,4,1],[5,5,0.5],[6,5.5,0.5],[7,6,1],[8,7,1],[1,8,2],[6,10,2],[5,12,3],[2,15,2],[4,17,2],[3,19,1],[1,20,0.5],[2,20.5,0.5],[3,21,1],[4,22,1],[2,23,1],[1,24,0.5],[2,24.5,0.5],[3,25,1],[1,26,3],[5,29,0.5],[3,29.5,0.5],[5,30,0.5],[3,30.5,0.5],[5,31,0.5],[3,31.5,0.5],[5,32,0.5],[3,32.5,0.5],[6,33,1],[7,34,1],[8,35,2],[5,37,1],[4,38,1],[3,39,1],[2,40,1],[1,41,3]]},{"id":"do-re-mi","title":"Do-Re-Mi","category":"pop","bpm":122,"notes":[[1,0,1.5],[2,1.5,0.5],[3,2,1.5],[1,3.5,0.5],[3,4,1],[1,5,1],[3,6,2],[2,8,1.5],[3,9.5,0.5],[4,10,0.5],[4,10.5,0.5],[3,11,0.5],[2,11.5,0.5],[4,12,3],[3,16,1.5],[4,17.5,0.5],[5,18,1.5],[3,19.5,0.5],[5,20,1],[3,21,1],[5,22,2],[4,24,1.5],[5,25.5,0.5],[6,26,0.5],[6,26.5,0.5],[5,27,0.5],[4,27.5,0.5],[6,28,3],[5,32,1.5],[1,33.5,0.5],[2,34,0.5],[3,34.5,0.5],[4,35,0.5],[5,35.5,0.5],[6,36,3],[6,40,1.5],[2,41.5,0.5],[3,42,0.5],[4,42.5,0.5],[5,43,0.5],[6,43.5,0.5],[7,44,3],[7,48,1.5],[3,49.5,0.5],[4,50,0.5],[5,50.5,0.5],[6,51,0.5],[7,51.5,0.5],[8,52,2],[8,54,0.5],[7,54.5,0.5],[6,55,0.5],[4,55.5,0.5],[7,56,0.5],[5,56.5,0.5],[8,57,2]]},{"id":"chariots-of-fire","title":"Chariots of Fire","category":"pop","bpm":108,"notes":[[1,0,1],[4,1,0.5],[5,1.5,0.5],[6,2,1],[5,3,1],[3,4,3],[1,7,1],[4,8,0.5],[5,8.5,0.5],[6,9,1],[5,10,3],[1,13,1],[4,14,0.5],[5,14.5,0.5],[6,15,1],[5,16,1],[3,17,2],[3,19,0.5],[4,19.5,0.5],[3,20,1],[1,21,1],[1,22,3],[8,25,1],[7,26,1],[6,27,1],[5,28,2],[7,30,1],[5,31,1],[6,32,1],[4,33,1],[5,34,2],[3,36,0.5],[4,36.5,0.5],[3,37,1],[1,38,1],[1,39,3]]},{"id":"mario-overworld","title":"Super Mario Theme","category":"pop","bpm":124,"notes":[[3,0,0.5],[3,0.5,1],[3,1.5,1],[1,2.5,0.5],[3,3,1],[5,4,2],[1,6,2],[1,8,1.5],[5,9.5,1.5],[3,11,1.5],[6,12.5,1],[7,13.5,1],[6,14.5,1],[5,15.5,1],[3,16.5,0.75],[5,17.25,0.75],[6,18,1],[4,19,0.5],[5,19.5,1],[3,20.5,1],[1,21.5,0.5],[2,22,0.5],[7,22.5,1.5],[8,24,1],[7,25,0.5],[6,25.5,0.5],[5,26,1],[3,27,1],[1,28,0.5],[2,28.5,0.5],[3,29,1],[5,30,1],[6,31,0.5],[4,31.5,0.5],[5,32,1],[3,33,1],[1,34,0.5],[2,34.5,0.5],[7,35,1.5],[8,37,0.5],[8,37.5,0.5],[5,38,1],[3,39,1],[1,40,2]]},{"id":"ball-game","title":"Take Me Out to the Ball Game","category":"pop","bpm":122,"notes":[[1,0,2],[8,2,1],[6,3,1],[5,4,1],[3,5,1],[5,6,3],[2,9,3],[1,12,2],[8,14,1],[6,15,1],[5,16,1],[3,17,1],[5,18,4],[6,22,1],[5,23,1],[6,24,1],[3,25,1],[4,26,1],[5,27,1],[6,28,2],[4,30,1],[2,31,3],[6,34,2],[6,36,1],[6,37,1],[7,38,1],[8,39,1],[8,40,1],[7,41,1],[6,42,1],[5,43,1],[4,44,1],[2,45,1],[1,46,2],[8,48,1],[6,49,1],[5,50,1],[3,51,1],[5,52,2],[2,54,1],[3,55,1],[4,56,1],[5,57,1],[6,58,1],[7,59,1],[8,60,3]]}];
+
+  // ==================== STATE ====================
+  const state = {
+    players: 8,
+    category: 'all',
+    selectedSongId: SONGS[0].id,
+    mysteryMode: false,
+    mysteryRevealed: false,
+    difficulty: 'medium',
+    tempoMult: 1.0,
+    metronomeOn: true,
+    preset: 'C5',
+    freqs: [...PRESETS.C5],
+    calibratedMask: [false,false,false,false,false,false,false,false],
+    hasSavedDefault: false,
+    gateDb: -54,
+    tolCents: 68,
+    micActive: false,
+    micMuteUntil: 0,
+    detectedDegs: new Set(),
+    lastPeakHz: 0,
+    lastDb: -90,
+    // Calibration modal
+    calOpen: false,
+    calSlot: 0,
+    calLockStart: 0,
+    calLockHz: 0,
+    calCooldownUntil: 0,
+    // Playback preview
+    previewTimers: [],
+    // Session stats
+    session: createEmptySession(),
+    lastResult: null,
+    endTab: 'song'
+  };
+
+  function createEmptySession() {
+    return {
+      songsPlayed: 0,
+      whistles: Array.from({ length: 8 }, (_, i) => ({
+        deg: i + 1, perf: 0, great: 0, good: 0, miss: 0, points: 0, bestStreak: 0
+      }))
+    };
+  }
+
+  // ==================== PERSISTENCE ====================
+  function loadSavedState() {
+    let cal = null;
+    try {
+      const raw = localStorage.getItem(STORAGE_CAL);
+      if (raw) cal = JSON.parse(raw);
+    } catch (_) {}
+    if (!cal && BAKED_CALIBRATION) cal = BAKED_CALIBRATION;
+    if (cal && Array.isArray(cal.freqs) && cal.freqs.length === 8) {
+      state.freqs = cal.freqs.map(Number);
+      state.calibratedMask = Array.isArray(cal.mask) ? cal.mask.map(Boolean) : Array(8).fill(true);
+      if (typeof cal.gateDb === 'number') state.gateDb = cal.gateDb;
+      if (typeof cal.tolCents === 'number') state.tolCents = cal.tolCents;
+      state.hasSavedDefault = true;
+      state.preset = 'SAVED';
+    }
+    try {
+      const sRaw = localStorage.getItem(STORAGE_SESS);
+      if (sRaw) {
+        const parsed = JSON.parse(sRaw);
+        if (parsed && Array.isArray(parsed.whistles) && parsed.whistles.length === 8) {
+          state.session = parsed;
+        }
+      }
+    } catch (_) {}
+  }
+
+  function saveCalibrationDefault() {
+    state.hasSavedDefault = true;
+    state.preset = 'SAVED';
+    const payload = {
+      freqs: state.freqs.map(f => Math.round(f * 100) / 100),
+      mask: [...state.calibratedMask],
+      gateDb: state.gateDb,
+      tolCents: state.tolCents
+    };
+    try { localStorage.setItem(STORAGE_CAL, JSON.stringify(payload)); } catch (_) {}
+    updateTuningUI();
+  }
+
+  function saveSessionStats() {
+    try { localStorage.setItem(STORAGE_SESS, JSON.stringify(state.session)); } catch (_) {}
+  }
+
+  // ==================== AUDIO ENGINE ====================
+  let audioCtx = null;
+  let micStream = null;
+  let analyser = null;
+  let fftBuf = null;
+  let timeBuf = null;
+
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playWhistleTone(freq, duration = 0.36, gainLevel = 0.22) {
+    const ctx = ensureAudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 2, now);
+    const g2 = ctx.createGain();
+    g2.gain.value = 0.08;
+    osc2.connect(g2); g2.connect(g);
+    osc.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(gainLevel, now + 0.025);
+    g.gain.exponentialRampToValueAtTime(gainLevel * 0.85, now + Math.max(0.05, duration - 0.05));
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.start(now); osc2.start(now);
+    osc.stop(now + duration + 0.02); osc2.stop(now + duration + 0.02);
+  }
+
+  function playWoodblock(accent = false) {
+    const ctx = ensureAudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    // Keep woodblock ultra-short and low so it doesn't confuse whistle FFT
+    const f = accent ? 210 : 165;
+    osc.frequency.setValueAtTime(f, now);
+    osc.frequency.exponentialRampToValueAtTime(f * 0.55, now + 0.045);
+    g.gain.setValueAtTime(accent ? 0.28 : 0.17, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.06);
+  }
+
+  function playSubBoom() {
+    const ctx = ensureAudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.35);
+    g.gain.setValueAtTime(0.28, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.4);
+  }
+
+  function playChime() {
+    const ctx = ensureAudioCtx();
+    state.micMuteUntil = performance.now() + 450;
+    [523.25, 659.25, 783.99].forEach((f, idx) => {
+      setTimeout(() => playWhistleTone(f, 0.14, 0.14), idx * 55);
+    });
+  }
+
+  async function toggleMic(forceEnable = false) {
+    if (state.micActive && !forceEnable) {
+      stopMic();
+      return;
+    }
+    const alertEls = [document.getElementById('mic-alert'), document.getElementById('cal-mic-alert')];
+    alertEls.forEach(el => { el.classList.remove('show'); el.textContent = ''; });
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      const msg = window.isSecureContext
+        ? 'Your browser does not expose microphone APIs here. Tap-to-Play on the outer rings still works!'
+        : 'Microphone requires HTTPS! Save this HTML file and open it via an HTTPS host (like Netlify Drop or GitHub Pages) to use live whistle grading. Tap-to-Play works right now!';
+      showMicError(msg);
+      return;
+    }
+    try {
+      ensureAudioCtx();
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+      } catch (_) {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+      const src = audioCtx.createMediaStreamSource(micStream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 8192;
+      analyser.smoothingTimeConstant = 0.22;
+      src.connect(analyser);
+      fftBuf = new Float32Array(analyser.frequencyBinCount);
+      timeBuf = new Float32Array(analyser.fftSize);
+      state.micActive = true;
+      updateMicBadges();
+      showToast('🎙️ Microphone active — blow a whistle!');
+    } catch (err) {
+      const name = err && err.name ? err.name : 'Error';
+      let msg = `Microphone blocked (${name}). `;
+      if (name === 'NotAllowedError' || name === 'SecurityError') {
+        msg += 'Check site mic permissions in Chrome/Safari, or if viewing inside an in-app preview, host this HTML file over HTTPS (e.g. Netlify Drop / GitHub Pages). Tap-to-Play works anytime!';
+      } else {
+        msg += 'Make sure a microphone is connected and try again.';
+      }
+      showMicError(msg);
+    }
+  }
+
+  function stopMic() {
+    if (micStream) {
+      micStream.getTracks().forEach(t => t.stop());
+      micStream = null;
+    }
+    analyser = null;
+    state.micActive = false;
+    state.detectedDegs.clear();
+    updateMicBadges();
+  }
+
+  function showMicError(msg) {
+    state.micActive = false;
+    updateMicBadges(true);
+    [document.getElementById('mic-alert'), document.getElementById('cal-mic-alert')].forEach(el => {
+      el.textContent = msg;
+      el.classList.add('show');
+    });
+  }
+
+  function updateMicBadges(errored = false) {
+    const b = document.getElementById('mic-badge');
+    const btn = document.getElementById('btn-toggle-mic');
+    const cbtn = document.getElementById('btn-cal-mic');
+    if (state.micActive) {
+      b.className = 'status-badge status-on'; b.textContent = 'LISTENING';
+      btn.textContent = '🎙️ Mic ON (Tap to Mute)';
+      cbtn.textContent = '🎙️ Microphone Listening ✓';
+    } else if (errored) {
+      b.className = 'status-badge status-err'; b.textContent = 'BLOCKED';
+      btn.textContent = '🎙️ Retry Mic';
+      cbtn.textContent = '🎙️ Retry Microphone';
+    } else {
+      b.className = 'status-badge status-off'; b.textContent = 'MIC OFF';
+      btn.textContent = '🎙️ Enable Mic';
+      cbtn.textContent = '🎙️ Enable Microphone';
+    }
+  }
+
+  function hzToNoteName(hz) {
+    if (!hz || hz < 50) return '--';
+    const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+    const oct = Math.floor(midi / 12) - 1;
+    return names[((midi % 12) + 12) % 12] + oct;
+  }
+
+  function analyzeMicrophone() {
+    state.detectedDegs.clear();
+    if (!state.micActive || !analyser || !audioCtx) {
+      state.lastDb = -90; state.lastPeakHz = 0;
+      return;
+    }
+    if (performance.now() < state.micMuteUntil) {
+      state.lastDb = -90; state.lastPeakHz = 0;
+      return;
+    }
+
+    analyser.getFloatTimeDomainData(timeBuf);
+    let sumSq = 0;
+    for (let i = 0; i < timeBuf.length; i++) sumSq += timeBuf[i] * timeBuf[i];
+    const rms = Math.sqrt(sumSq / timeBuf.length);
+    const db = rms > 1e-7 ? 20 * Math.log10(rms) : -90;
+    state.lastDb = Math.max(-90, Math.min(0, db));
+
+    if (state.lastDb < state.gateDb) {
+      state.lastPeakHz = 0;
+      return;
+    }
+
+    analyser.getFloatFrequencyData(fftBuf);
+    const binHz = audioCtx.sampleRate / analyser.fftSize;
+    const minBin = Math.max(2, Math.floor(220 / binHz));
+    const maxBin = Math.min(fftBuf.length - 3, Math.ceil(4400 / binHz));
+
+    // Find prominent tonal peaks (whistles have narrow, high-prominence spectral peaks)
+    const peaks = [];
+    for (let i = minBin; i <= maxBin; i++) {
+      const v = fftBuf[i];
+      if (v > fftBuf[i - 1] && v >= fftBuf[i + 1] && v > -78) {
+        // Local spectral floor around +/- 6..12 bins
+        let floorSum = 0, floorCnt = 0;
+        for (let k = -12; k <= 12; k++) {
+          if (Math.abs(k) >= 5 && i + k >= 0 && i + k < fftBuf.length) {
+            floorSum += fftBuf[i + k]; floorCnt++;
+          }
+        }
+        const prominence = v - (floorSum / Math.max(1, floorCnt));
+        if (prominence >= 11) {
+          // Parabolic interpolation
+          const a = fftBuf[i - 1], b = v, c = fftBuf[i + 1];
+          const denom = (a - 2 * b + c);
+          const delta = Math.abs(denom) > 1e-6 ? 0.5 * (a - c) / denom : 0;
+          const exactHz = (i + Math.max(-0.5, Math.min(0.5, delta))) * binHz;
+          peaks.push({ hz: exactHz, db: v, prom: prominence });
+        }
+      }
+    }
+
+    if (peaks.length === 0) {
+      state.lastPeakHz = 0;
+      return;
+    }
+    peaks.sort((x, y) => y.db - x.db);
+
+    // Prefer fundamental over 2nd harmonic if a strong peak exists at half frequency
+    let primary = peaks[0];
+    for (let j = 1; j < Math.min(peaks.length, 6); j++) {
+      const ratio = primary.hz / peaks[j].hz;
+      if (Math.abs(ratio - 2) < 0.06 && peaks[j].db > primary.db - 14) {
+        primary = peaks[j];
+        break;
+      }
+    }
+    state.lastPeakHz = primary.hz;
+
+    // Match top peaks against the 8 whistle frequencies (supports Hard-mode 2-whistle chords!)
+    const topPeaks = peaks.slice(0, 5);
+    const maxDb = peaks[0].db;
+    for (const pk of topPeaks) {
+      if (pk.db < maxDb - 18) continue;
+      let bestDeg = -1, bestCents = Infinity;
+      for (let d = 0; d < 8; d++) {
+        const cents = Math.abs(1200 * Math.log2(pk.hz / state.freqs[d]));
+        if (cents < bestCents) { bestCents = cents; bestDeg = d + 1; }
+      }
+      if (bestDeg !== -1 && bestCents <= state.tolCents) {
+        state.detectedDegs.add(bestDeg);
+      }
+    }
+  }
+
+  // ==================== PLAYER GROUPING ====================
+  function getPlayerGroups(nPlayers) {
+    // Returns array of { p: 1..n, degs: [1..8] } keeping clockwise 1..8 locked!
+    const groups = [];
+    const base = Math.floor(8 / nPlayers);
+    const rem = 8 % nPlayers;
+    let cur = 1;
+    for (let p = 1; p <= nPlayers; p++) {
+      const count = base + (p <= rem ? 1 : 0);
+      const degs = [];
+      for (let k = 0; k < count; k++) degs.push(cur++);
+      groups.push({ p, degs });
+    }
+    return groups;
+  }
+
+  // ==================== SETUP WHEEL SVG ====================
+  function renderSetupWheel() {
+    const svg = document.getElementById('setup-wheel');
+    const cx = 150, cy = 150, rIn = 46, rOut = 114;
+    let html = '';
+
+    // Outer player brackets for 2-7 players
+    if (state.players < 8) {
+      const groups = getPlayerGroups(state.players);
+      const pColors = ['#ff5c93','#ff9d42','#ffe047','#42f59b','#3be8ff','#6fa3ff','#c084fc'];
+      groups.forEach((g, idx) => {
+        const a0 = ((g.degs[0] - 1) * 45 - 90 - 20) * Math.PI / 180;
+        const a1 = ((g.degs[g.degs.length - 1] - 1) * 45 - 90 + 20) * Math.PI / 180;
+        const rB = 127;
+        const x0 = cx + rB * Math.cos(a0), y0 = cy + rB * Math.sin(a0);
+        const x1 = cx + rB * Math.cos(a1), y1 = cy + rB * Math.sin(a1);
+        const large = (a1 - a0) > Math.PI ? 1 : 0;
+        const mid = (a0 + a1) / 2;
+        const lx = cx + 141 * Math.cos(mid), ly = cy + 141 * Math.sin(mid);
+        const col = pColors[idx % pColors.length];
+        html += `<path d="M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${rB} ${rB} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" opacity="0.9"/>`;
+        html += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="${col}" font-size="11" font-weight="900" text-anchor="middle" dominant-baseline="central">P${g.p}</text>`;
+      });
+    }
+
+    // 8 Locked Wedges
+    SCALE.forEach((n, idx) => {
+      const a0 = (idx * 45 - 90 - 21) * Math.PI / 180;
+      const a1 = (idx * 45 - 90 + 21) * Math.PI / 180;
+      const x1 = cx + rIn * Math.cos(a0), y1 = cy + rIn * Math.sin(a0);
+      const x2 = cx + rOut * Math.cos(a0), y2 = cy + rOut * Math.sin(a0);
+      const x3 = cx + rOut * Math.cos(a1), y3 = cy + rOut * Math.sin(a1);
+      const x4 = cx + rIn * Math.cos(a1), y4 = cy + rIn * Math.sin(a1);
+      const mid = (a0 + a1) / 2;
+      const tx = cx + 82 * Math.cos(mid), ty = cy + 82 * Math.sin(mid);
+      const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} A ${rOut} ${rOut} 0 0 1 ${x3.toFixed(1)} ${y3.toFixed(1)} L ${x4.toFixed(1)} ${y4.toFixed(1)} A ${rIn} ${rIn} 0 0 0 ${x1.toFixed(1)} ${y1.toFixed(1)} Z`;
+      html += `<g class="wedge" data-deg="${n.deg}" style="color:${n.color};">
+        <path d="${d}" fill="${n.dark}" stroke="${n.color}" stroke-width="2.4"/>
+        <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="#ffffff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">${n.label}</text>
+      </g>`;
+    });
+
+    // Center hub
+    html += `<circle cx="${cx}" cy="${cy}" r="38" fill="#10152a" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+      <text x="${cx}" y="${cy}" fill="#98a3c7" font-size="10.5" font-weight="800" text-anchor="middle" dominant-baseline="central" id="wheel-hub-txt">TAP NOTE</text>`;
+
+    svg.innerHTML = html;
+    svg.querySelectorAll('.wedge').forEach(el => {
+      el.addEventListener('click', () => {
+        const deg = Number(el.dataset.deg);
+        state.micMuteUntil = performance.now() + 550;
+        playWhistleTone(state.freqs[deg - 1], 0.42, 0.22);
+        el.classList.add('lit');
+        document.getElementById('wheel-hub-txt').textContent = `${Math.round(state.freqs[deg - 1])} Hz`;
+        setTimeout(() => { el.classList.remove('lit'); }, 350);
+      });
+    });
+  }
+
+  // ==================== SONG PICKER ====================
+  function getFilteredSongs() {
+    return state.category === 'all' ? SONGS : SONGS.filter(s => s.category === state.category);
+  }
+
+  function renderSongs() {
+    const list = getFilteredSongs();
+    document.getElementById('song-count-lbl').textContent = `${list.length} songs`;
+    const grid = document.getElementById('song-grid');
+    grid.innerHTML = list.map(s => {
+      const uniq = new Set(s.notes.map(n => n[0])).size;
+      const active = (!state.mysteryMode && state.selectedSongId === s.id) ? 'active' : '';
+      return `<button class="song-card ${active}" data-id="${s.id}">
+        <div class="song-name">${CAT_ICONS[s.category]} ${s.title}</div>
+        <div class="song-meta">
+          <span>${s.bpm} BPM</span>
+          <span class="note-badge ${uniq === 8 ? 'n8' : 'n7'}">${uniq} notes</span>
+        </div>
+      </button>`;
+    }).join('');
+
+    grid.querySelectorAll('.song-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedSongId = btn.dataset.id;
+        state.mysteryMode = false;
+        state.mysteryRevealed = true;
+        document.getElementById('mystery-banner').classList.remove('show');
+        renderSongs();
+      });
+    });
+  }
+
+  function pickRandomMysterySong() {
+    const pool = getFilteredSongs();
+    let pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1 && pick.id === state.selectedSongId) {
+      pick = pool[(pool.indexOf(pick) + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length];
+    }
+    state.selectedSongId = pick.id;
+    state.mysteryMode = true;
+    state.mysteryRevealed = false;
+    document.getElementById('mystery-banner').classList.add('show');
+    renderSongs();
+    showToast('🎲 Mystery Song locked in — title hidden!');
+  }
+
+  // ==================== DIFFICULTY CHART GENERATOR ====================
+  function buildChart(song, difficulty) {
+    const base = song.notes.map(([deg, beat, dur]) => ({ deg, beat, dur, chordId: null }));
+    if (difficulty === 'easy') {
+      // Simplify rapid consecutive notes (<0.75 beats apart) slightly so beginners have breathing room
+      const out = [];
+      let lastBeat = -99;
+      for (const n of base) {
+        if (n.beat - lastBeat >= 0.72 || out.length === 0) {
+          out.push({ ...n, dur: Math.max(0.5, n.dur) });
+          lastBeat = n.beat;
+        }
+      }
+      return out;
+    }
+    if (difficulty === 'medium') {
+      return base;
+    }
+    // HARD: subdivide long holds (>= 2 beats) + add harmonious 2-whistle chords!
+    const out = [];
+    let chordSeq = 1;
+    base.forEach((n, idx) => {
+      if (n.dur >= 2.0) {
+        out.push({ deg: n.deg, beat: n.beat, dur: 1.0, chordId: null });
+        const harmDeg = n.deg <= 6 ? n.deg + 2 : n.deg - 2;
+        const cid = chordSeq++;
+        out.push({ deg: n.deg, beat: n.beat + 1.0, dur: n.dur - 1.0, chordId: cid });
+        out.push({ deg: harmDeg, beat: n.beat + 1.0, dur: n.dur - 1.0, chordId: cid });
+      } else if (idx % 4 === 0 && n.dur >= 0.75) {
+        // Add a harmony partner a 3rd or 5th away within 1..8
+        const partner = (n.deg + 2 <= 8) ? n.deg + 2 : (n.deg - 2 >= 1 ? n.deg - 2 : 1);
+        const cid = chordSeq++;
+        out.push({ ...n, chordId: cid });
+        out.push({ deg: partner, beat: n.beat, dur: n.dur, chordId: cid });
+      } else {
+        out.push({ ...n });
+      }
+    });
+    return out;
+  }
+
+  // ==================== CALIBRATION MODAL ====================
+  function openCalibration() {
+    state.calOpen = true;
+    state.calLockStart = 0;
+    document.getElementById('cal-modal').classList.add('show');
+    renderCalGrid();
+    updateCalStage();
+  }
+
+  function closeCalibration() {
+    state.calOpen = false;
+    document.getElementById('cal-modal').classList.remove('show');
+  }
+
+  function renderCalGrid() {
+    const grid = document.getElementById('cal-grid');
+    grid.innerHTML = SCALE.map((n, i) => `
+      <div class="cal-slot ${state.calSlot === i ? 'active' : ''}" data-idx="${i}">
+        ${state.calibratedMask[i] ? '<span class="slot-ok">✓</span>' : ''}
+        <div class="slot-n" style="color:${n.color};">${n.deg} ${n.name}</div>
+        <div class="slot-hz">${Math.round(state.freqs[i])} Hz</div>
+      </div>
+    `).join('');
+    grid.querySelectorAll('.cal-slot').forEach(el => {
+      el.addEventListener('click', () => {
+        state.calSlot = Number(el.dataset.idx);
+        state.calLockStart = 0;
+        renderCalGrid();
+        updateCalStage();
+      });
+    });
+  }
+
+  function updateCalStage() {
+    const i = state.calSlot;
+    const n = SCALE[i];
+    const title = document.getElementById('cal-active-title');
+    title.textContent = `Whistle ${n.deg} • ${n.name}`;
+    title.style.color = n.color;
+    document.getElementById('cal-active-target').textContent = `Current: ${Math.round(state.freqs[i])} Hz (${hzToNoteName(state.freqs[i])})`;
+    document.getElementById('cal-progress-arc').style.stroke = n.color;
+    document.getElementById('cal-progress-arc').style.strokeDashoffset = '427.26';
+    document.getElementById('cal-status-msg').textContent = state.micActive
+      ? `Blow Whistle ${n.deg} steadily for 0.55s to lock in`
+      : 'Enable microphone above, or fine-tune manually with -5/+5 Hz';
+  }
+
+  function tickCalibration(now) {
+    if (!state.calOpen) return;
+    const pct = Math.max(0, Math.min(100, ((state.lastDb + 90) / 70) * 100));
+    document.getElementById('cal-meter').style.width = pct + '%';
+    const gatePct = Math.max(0, Math.min(100, ((state.gateDb + 90) / 70) * 100));
+    document.getElementById('cal-gate-mark').style.left = gatePct + '%';
+
+    const hzEl = document.getElementById('cal-live-hz');
+    const noteEl = document.getElementById('cal-live-note');
+    const arc = document.getElementById('cal-progress-arc');
+    const msg = document.getElementById('cal-status-msg');
+
+    if (!state.micActive) {
+      hzEl.textContent = '--- Hz'; noteEl.textContent = 'Mic off';
+      arc.style.strokeDashoffset = '427.26';
+      return;
+    }
+    if (now < state.calCooldownUntil) {
+      return;
+    }
+
+    if (state.lastPeakHz > 0) {
+      hzEl.textContent = `${Math.round(state.lastPeakHz)} Hz`;
+      noteEl.textContent = hzToNoteName(state.lastPeakHz);
+
+      if (state.calLockStart === 0 || Math.abs(1200 * Math.log2(state.lastPeakHz / state.calLockHz)) > 35) {
+        state.calLockStart = now;
+        state.calLockHz = state.lastPeakHz;
+      } else {
+        // Smooth running average
+        state.calLockHz = state.calLockHz * 0.8 + state.lastPeakHz * 0.2;
+      }
+      const elapsed = now - state.calLockStart;
+      const frac = Math.min(1, elapsed / 550);
+      arc.style.strokeDashoffset = (427.26 * (1 - frac)).toFixed(2);
+      msg.textContent = `Hold steady… ${Math.round(frac * 100)}%`;
+
+      if (frac >= 1) {
+        const lockedHz = Math.round(state.calLockHz * 10) / 10;
+        // Duplicate check within 25 cents against other calibrated whistles
+        let dupIdx = -1;
+        for (let k = 0; k < 8; k++) {
+          if (k !== state.calSlot && state.calibratedMask[k]) {
+            if (Math.abs(1200 * Math.log2(lockedHz / state.freqs[k])) < 25) { dupIdx = k; break; }
+          }
+        }
+        state.freqs[state.calSlot] = lockedHz;
+        state.calibratedMask[state.calSlot] = true;
+        saveCalibrationDefault();
+        playChime();
+        state.calLockStart = 0;
+        state.calCooldownUntil = now + 500;
+
+        if (dupIdx !== -1) {
+          msg.textContent = `⚠️ Saved ${Math.round(lockedHz)} Hz (very close to Whistle ${dupIdx + 1}!)`;
+        } else {
+          msg.textContent = `✅ Locked Whistle ${state.calSlot + 1} at ${Math.round(lockedHz)} Hz!`;
+        }
+        if (state.calSlot < 7) {
+          state.calSlot++;
+        }
+        renderCalGrid();
+        setTimeout(() => { if (state.calOpen) updateCalStage(); }, 500);
+      }
+    } else {
+      hzEl.textContent = '--- Hz';
+      noteEl.textContent = 'Listening…';
+      state.calLockStart = 0;
+      arc.style.strokeDashoffset = '427.26';
+    }
+  }
+
+  function updateTuningUI() {
+    const savedBtn = document.getElementById('preset-saved-btn');
+    const pill = document.getElementById('cal-saved-pill');
+    if (state.hasSavedDefault) {
+      savedBtn.style.display = '';
+      const cnt = state.calibratedMask.filter(Boolean).length;
+      pill.textContent = `✓ Saved Default (${cnt}/8)`;
+    } else {
+      savedBtn.style.display = 'none';
+      pill.textContent = '';
+    }
+    document.querySelectorAll('#preset-row .pill-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === state.preset);
+    });
+    document.getElementById('gate-slider').value = state.gateDb;
+    document.getElementById('gate-val').textContent = `${state.gateDb} dB`;
+    document.getElementById('cal-gate-slider').value = state.gateDb;
+    document.getElementById('cal-gate-val').textContent = `${state.gateDb} dB`;
+    document.querySelectorAll('#tol-row .pill-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.tol) === state.tolCents);
+    });
+  }
+
+  // ==================== GAMEPLAY ENGINE ====================
+  const game = {
+    running: false,
+    paused: false,
+    song: null,
+    notes: [],
+    bpm: 110,
+    beatDur: 0.545,
+    travelBeats: 3.5,
+    startPerf: 0,
+    pausePerf: 0,
+    elapsedSec: 0,
+    lastBeatInt: -99,
+    score: 0,
+    groupCombo: 0,
+    maxGroupCombo: 0,
+    hype: 0, // 0..100
+    feverLevel: 0, // 0=none, 1=Group Fever (10+), 2=Legendary Symphony (20+)
+    lastFireworkSec: 0,
+    lanes: [],
+    particles: [],
+    popups: [],
+    shockwaves: [],
+    lasers: [],
+    floatingNotes: [],
+    tappedDegs: new Map(), // deg -> releaseTime
+    prevDetected: new Set()
+  };
+
+  function startGameplay() {
+    stopSongPreview();
+    ensureAudioCtx();
+    const song = SONGS.find(s => s.id === state.selectedSongId) || SONGS[0];
+    game.song = song;
+    game.bpm = song.bpm * state.tempoMult;
+    game.beatDur = 60 / game.bpm;
+    game.travelBeats = state.difficulty === 'easy' ? 4.0 : (state.difficulty === 'hard' ? 3.0 : 3.5);
+
+    const chart = buildChart(song, state.difficulty);
+    // Offset by 4-beat countdown
+    const leadBeats = 4;
+    game.notes = chart.map((n, idx) => ({
+      id: idx,
+      deg: n.deg,
+      beat: n.beat + leadBeats,
+      dur: n.dur,
+      chordId: n.chordId,
+      targetSec: (n.beat + leadBeats) * game.beatDur,
+      durSec: n.dur * game.beatDur,
+      status: 'pending' // pending, hit, missed
+    }));
+    const lastEndSec = Math.max(...game.notes.map(n => n.targetSec + n.durSec)) + 1.6;
+    game.endSec = lastEndSec;
+
+    game.score = 0;
+    game.groupCombo = 0;
+    game.maxGroupCombo = 0;
+    game.hype = 0;
+    game.feverLevel = 0;
+    game.lastBeatInt = -1;
+    game.lastFireworkSec = 0;
+    game.particles = [];
+    game.popups = [];
+    game.shockwaves = [];
+    game.lasers = [];
+    game.floatingNotes = [];
+    game.tappedDegs.clear();
+    game.prevDetected.clear();
+
+    game.lanes = Array.from({ length: 8 }, (_, i) => ({
+      deg: i + 1,
+      streak: 0,
+      maxStreak: 0,
+      perf: 0, great: 0, good: 0, miss: 0,
+      points: 0,
+      pulse: 0,
+      micGlow: 0,
+      firePhase: Math.random() * 10
+    }));
+
+    document.getElementById('setup-screen').classList.remove('active');
+    document.getElementById('end-screen').classList.remove('active');
+    document.getElementById('game-screen').classList.add('active');
+    document.getElementById('pause-overlay').classList.remove('show');
+    document.body.classList.add('playing');
+
+    resizeGameCanvas();
+    game.running = true;
+    game.paused = false;
+    game.startPerf = performance.now();
+    game.elapsedSec = 0;
+  }
+
+  function pauseGame() {
+    if (!game.running || game.paused) return;
+    game.paused = true;
+    game.pausePerf = performance.now();
+    const lbl = state.mysteryMode && !state.mysteryRevealed
+      ? `🕵️ Mystery Song • ${state.difficulty.toUpperCase()}`
+      : `${game.song.title} • ${state.difficulty.toUpperCase()}`;
+    document.getElementById('pause-song-lbl').textContent = lbl;
+    document.getElementById('pause-overlay').classList.add('show');
+  }
+
+  function resumeGame() {
+    if (!game.running || !game.paused) return;
+    game.startPerf += (performance.now() - game.pausePerf);
+    game.paused = false;
+    document.getElementById('pause-overlay').classList.remove('show');
+  }
+
+  function exitToSetup() {
+    game.running = false;
+    game.paused = false;
+    stopSongPreview();
+    document.body.classList.remove('playing');
+    document.getElementById('game-screen').classList.remove('active');
+    document.getElementById('end-screen').classList.remove('active');
+    document.getElementById('pause-overlay').classList.remove('show');
+    document.getElementById('setup-screen').classList.add('active');
+    renderSetupWheel();
+    renderSongs();
+  }
+
+  // Canvas geometry helper
+  const canvas = document.getElementById('game-canvas');
+  const ctx2d = canvas.getContext('2d');
+  let cw = 360, ch = 640, cx = 180, cy = 320, rHub = 42, rRing = 140;
+
+  function resizeGameCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = window.innerWidth;
+    ch = window.innerHeight;
+    canvas.width = Math.floor(cw * dpr);
+    canvas.height = Math.floor(ch * dpr);
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = cw / 2;
+    cy = ch / 2;
+    const minDim = Math.min(cw, ch);
+    rRing = Math.floor(minDim * 0.39);
+    rHub = Math.floor(minDim * 0.115);
+  }
+  window.addEventListener('resize', () => { if (game.running) resizeGameCanvas(); });
+
+  function laneAngle(deg) {
+    return ((deg - 1) * 45 - 90) * Math.PI / 180;
+  }
+
+  // Multi-touch tap fallback & Center hub pause
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!game.running || game.paused) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const dx = x - cx, dy = y - cy;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist <= rHub * 1.15) {
+      pauseGame();
+      return;
+    }
+    if (dist >= rHub * 1.25) {
+      let ang = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+      if (ang < 0) ang += 360;
+      const deg = (Math.floor((ang + 22.5) / 45) % 8) + 1;
+      game.tappedDegs.set(deg, performance.now() + 180);
+      triggerNoteAttempt(deg, true);
+    }
+  });
+
+  function triggerNoteAttempt(deg, isTap = false) {
+    const lane = game.lanes[deg - 1];
+    lane.pulse = 1.0;
+
+    // Timing windows (generous for physical whistles)
+    const easyBoost = state.difficulty === 'easy' ? 0.06 : 0;
+    const wPerf = 0.14 + easyBoost;
+    const wGreat = 0.25 + easyBoost;
+    const wGood = 0.37 + easyBoost;
+
+    let bestNote = null, bestAbs = Infinity;
+    for (const n of game.notes) {
+      if (n.status !== 'pending' || n.deg !== deg) continue;
+      const diff = Math.abs(n.targetSec - game.elapsedSec);
+      if (diff <= wGood && diff < bestAbs) {
+        bestAbs = diff; bestNote = n;
+      }
+    }
+    if (!bestNote) {
+      if (isTap) {
+        state.micMuteUntil = performance.now() + 260;
+        playWhistleTone(state.freqs[deg - 1], 0.16, 0.13);
+      }
+      return;
+    }
+
+    bestNote.status = 'hit';
+    if (isTap) {
+      state.micMuteUntil = performance.now() + 300;
+      playWhistleTone(state.freqs[deg - 1], Math.min(0.45, bestNote.durSec), 0.16);
+    }
+
+    let kind = 'good', basePts = 100, label = 'GOOD', pColor = '#ffd026';
+    if (bestAbs <= wPerf) {
+      kind = 'perf'; basePts = 300; label = 'PERFECT! ✨'; pColor = '#00f0ff';
+    } else if (bestAbs <= wGreat) {
+      kind = 'great'; basePts = 200; label = 'GREAT!'; pColor = '#2be07a';
+    }
+
+    lane[kind]++;
+    lane.streak++;
+    if (lane.streak > lane.maxStreak) lane.maxStreak = lane.streak;
+
+    game.groupCombo++;
+    if (game.groupCombo > game.maxGroupCombo) game.maxGroupCombo = game.groupCombo;
+    game.hype = Math.min(100, game.hype + (kind === 'perf' ? 11 : 7));
+
+    const prevFever = game.feverLevel;
+    game.feverLevel = game.groupCombo >= 20 ? 2 : (game.groupCombo >= 10 || game.hype >= 85 ? 1 : 0);
+    if (game.feverLevel > prevFever) {
+      playSubBoom();
+      spawnFireworkBurst(cx, cy, game.feverLevel === 2 ? 42 : 26);
+    }
+
+    const streakMult = lane.streak >= 8 ? 3 : (lane.streak >= 5 ? 2 : 1);
+    const feverMult = game.feverLevel >= 2 ? 1.75 : (game.feverLevel === 1 ? 1.5 : 1);
+    const earned = Math.round(basePts * streakMult * feverMult);
+    lane.points += earned;
+    game.score += earned;
+
+    // Spawn hit visuals!
+    const ang = laneAngle(deg);
+    const rx = cx + rRing * Math.cos(ang);
+    const ry = cy + rRing * Math.sin(ang);
+    const nCol = SCALE[deg - 1].color;
+
+    game.popups.push({
+      deg, text: label, color: pColor, born: game.elapsedSec, life: 0.72, scale: kind === 'perf' ? 1.25 : 1.0
+    });
+
+    // Shockwaves
+    game.shockwaves.push({ x: rx, y: ry, r: 16, maxR: kind === 'perf' ? 74 : 52, color: pColor, alpha: 1, lw: kind === 'perf' ? 4 : 2.5 });
+    if (kind === 'perf') {
+      game.shockwaves.push({ x: rx, y: ry, r: 8, maxR: 98, color: nCol, alpha: 0.85, lw: 2.5 });
+      // Radial hub-to-rim laser beam!
+      game.lasers.push({ deg, color: nCol, alpha: 1 });
+      // 8-point starburst + 24 sparks
+      for (let k = 0; k < 24; k++) {
+        const a = (Math.PI * 2 * k) / 24 + Math.random() * 0.25;
+        const spd = 70 + Math.random() * 170;
+        game.particles.push({
+          x: rx, y: ry, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+          r: 2.5 + Math.random() * 3.5, color: k % 3 === 0 ? '#ffffff' : (k % 2 === 0 ? pColor : nCol),
+          life: 0.45 + Math.random() * 0.35, maxLife: 0.8, additive: true, type: 'spark'
+        });
+      }
+    } else {
+      for (let k = 0; k < 12; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 45 + Math.random() * 110;
+        game.particles.push({
+          x: rx, y: ry, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+          r: 2 + Math.random() * 2.5, color: pColor,
+          life: 0.35 + Math.random() * 0.25, maxLife: 0.6, additive: true, type: 'spark'
+        });
+      }
+    }
+  }
+
+  function registerMiss(note) {
+    note.status = 'missed';
+    const lane = game.lanes[note.deg - 1];
+    const wasOnFire = lane.streak >= 5;
+    lane.miss++;
+    lane.streak = 0;
+    game.groupCombo = 0;
+    game.hype = Math.max(0, game.hype - 22);
+    game.feverLevel = game.hype >= 85 ? 1 : 0;
+
+    game.popups.push({
+      deg: note.deg, text: 'MISS', color: '#ff4f76', born: game.elapsedSec, life: 0.65, scale: 0.95
+    });
+
+    // Puff of smoke if extinguishing fire!
+    if (wasOnFire) {
+      const ang = laneAngle(note.deg);
+      const rx = cx + rRing * Math.cos(ang);
+      const ry = cy + rRing * Math.sin(ang);
+      for (let k = 0; k < 16; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 20 + Math.random() * 65;
+        game.particles.push({
+          x: rx, y: ry, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+          r: 6 + Math.random() * 9, color: '#8a94ad',
+          life: 0.6 + Math.random() * 0.4, maxLife: 1.0, additive: false, type: 'smoke'
+        });
+      }
+    }
+  }
+
+  function spawnFireworkBurst(fx, fy, count = 28) {
+    const palette = ['#ff3b6b','#ffd026','#2be07a','#00e5ff','#ff4fd8','#ffffff'];
+    for (let k = 0; k < count; k++) {
+      const a = (Math.PI * 2 * k) / count + Math.random() * 0.18;
+      const spd = 85 + Math.random() * 190;
+      game.particles.push({
+        x: fx, y: fy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+        r: 2.5 + Math.random() * 3.5, color: palette[k % palette.length],
+        life: 0.6 + Math.random() * 0.5, maxLife: 1.1, additive: true, type: 'spark'
+      });
+    }
+  }
+
+  function updateGame(dt, now) {
+    if (!game.running || game.paused) return;
+    game.elapsedSec = (now - game.startPerf) / 1000;
+
+    // Beat metronome & countdown clicks
+    const beatFloat = game.elapsedSec / game.beatDur;
+    const beatInt = Math.floor(beatFloat);
+    if (beatInt > game.lastBeatInt && beatInt >= 0) {
+      game.lastBeatInt = beatInt;
+      if (beatInt < 4) {
+        playWoodblock(beatInt === 0);
+      } else if (state.metronomeOn) {
+        playWoodblock(beatInt % 4 === 0);
+      }
+    }
+
+    // Mic detection trigger (rising edge OR sustained onto newly arrived note)
+    for (let d = 1; d <= 8; d++) {
+      const lane = game.lanes[d - 1];
+      const activeMic = state.detectedDegs.has(d);
+      const activeTap = (game.tappedDegs.get(d) || 0) > now;
+      if (activeMic || activeTap) {
+        lane.micGlow = Math.min(1, lane.micGlow + dt * 10);
+      } else {
+        lane.micGlow = Math.max(0, lane.micGlow - dt * 6);
+      }
+      if (activeMic) {
+        // Trigger if newly detected OR if a pending note is right inside the perfect/great window
+        const isFresh = !game.prevDetected.has(d);
+        if (isFresh) {
+          triggerNoteAttempt(d, false);
+        } else {
+          // Sustained blow crossing a new note on the same whistle
+          for (const n of game.notes) {
+            if (n.status === 'pending' && n.deg === d && Math.abs(n.targetSec - game.elapsedSec) <= 0.11) {
+              triggerNoteAttempt(d, false);
+              break;
+            }
+          }
+        }
+      }
+      lane.pulse = Math.max(0, lane.pulse - dt * 4.5);
+      lane.firePhase += dt * 7;
+
+      // Spawn fire / plasma particles for active streaks >= 5!
+      if (lane.streak >= 5) {
+        const isInferno = lane.streak >= 8;
+        const ang = laneAngle(d);
+        const rx = cx + rRing * Math.cos(ang);
+        const ry = cy + rRing * Math.sin(ang);
+        const spawnCount = isInferno ? 3 : 2;
+        for (let s = 0; s < spawnCount; s++) {
+          const jitter = (Math.random() - 0.5) * 26;
+          const px = rx + Math.cos(ang + Math.PI/2) * jitter;
+          const py = ry + Math.sin(ang + Math.PI/2) * jitter;
+          const outSpd = 45 + Math.random() * 80;
+          const fireColors = isInferno
+            ? ['#00f5ff', '#7b61ff', '#ff3bd4', '#ffffff']
+            : ['#ffae00', '#ff5900', '#ffe64d', '#ff2a00'];
+          game.particles.push({
+            x: px, y: py,
+            vx: Math.cos(ang) * outSpd + (Math.random() - 0.5) * 35,
+            vy: Math.sin(ang) * outSpd + (Math.random() - 0.5) * 35,
+            r: (isInferno ? 5 : 4.5) + Math.random() * 5,
+            color: fireColors[Math.floor(Math.random() * fireColors.length)],
+            life: 0.32 + Math.random() * 0.25, maxLife: 0.57,
+            additive: true, type: 'fire'
+          });
+        }
+      }
+    }
+    game.prevDetected = new Set(state.detectedDegs);
+
+    // Check missed notes
+    const missCut = state.difficulty === 'easy' ? 0.43 : 0.37;
+    for (const n of game.notes) {
+      if (n.status === 'pending' && game.elapsedSec - n.targetSec > missCut) {
+        registerMiss(n);
+      }
+    }
+
+    // Group Fever / Legendary Symphony floating musical confetti & rim fireworks
+    if (game.feverLevel >= 1 && Math.random() < (game.feverLevel === 2 ? 0.35 : 0.18)) {
+      const syms = ['♪','♫','★','✨'];
+      const a = Math.random() * Math.PI * 2;
+      const dist = rHub + Math.random() * (rRing - rHub);
+      game.floatingNotes.push({
+        x: cx + Math.cos(a) * dist, y: cy + Math.sin(a) * dist,
+        vx: Math.cos(a) * (35 + Math.random() * 45), vy: Math.sin(a) * (35 + Math.random() * 45),
+        sym: syms[Math.floor(Math.random() * syms.length)],
+        color: `hsl(${Math.floor(Math.random() * 360)}, 95%, 68%)`,
+        life: 1.0, maxLife: 1.0
+      });
+    }
+    if (game.feverLevel >= 2 && game.elapsedSec - game.lastFireworkSec >= 1.35) {
+      game.lastFireworkSec = game.elapsedSec;
+      const a = Math.random() * Math.PI * 2;
+      spawnFireworkBurst(cx + Math.cos(a) * (rRing * 1.08), cy + Math.sin(a) * (rRing * 1.08), 24);
+      playSubBoom();
+    }
+
+    // Update particles / shockwaves / lasers / popups
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const p = game.particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= 0.96; p.vy *= 0.96;
+      p.life -= dt;
+      if (p.life <= 0) game.particles.splice(i, 1);
+    }
+    for (let i = game.shockwaves.length - 1; i >= 0; i--) {
+      const s = game.shockwaves[i];
+      s.r += (s.maxR - s.r) * Math.min(1, dt * 11);
+      s.alpha -= dt * 2.4;
+      if (s.alpha <= 0) game.shockwaves.splice(i, 1);
+    }
+    for (let i = game.lasers.length - 1; i >= 0; i--) {
+      game.lasers[i].alpha -= dt * 3.8;
+      if (game.lasers[i].alpha <= 0) game.lasers.splice(i, 1);
+    }
+    for (let i = game.floatingNotes.length - 1; i >= 0; i--) {
+      const f = game.floatingNotes[i];
+      f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt * 0.85;
+      if (f.life <= 0) game.floatingNotes.splice(i, 1);
+    }
+    for (let i = game.popups.length - 1; i >= 0; i--) {
+      if (game.elapsedSec - game.popups[i].born > game.popups[i].life) game.popups.splice(i, 1);
+    }
+
+    if (game.elapsedSec >= game.endSec) {
+      finishGameplay();
+    }
+  }
+
+  function drawGame() {
+    if (!game.running) return;
+    const c = ctx2d;
+    c.clearRect(0, 0, cw, ch);
+
+    // Background radial glow
+    const bgGrad = c.createRadialGradient(cx, cy, rHub * 0.3, cx, cy, Math.max(cw, ch) * 0.65);
+    if (game.feverLevel === 2) {
+      bgGrad.addColorStop(0, '#2a124a'); bgGrad.addColorStop(0.55, '#0e1129'); bgGrad.addColorStop(1, '#05060d');
+    } else if (game.feverLevel === 1) {
+      bgGrad.addColorStop(0, '#18244a'); bgGrad.addColorStop(0.55, '#0b0e1e'); bgGrad.addColorStop(1, '#05060d');
+    } else {
+      bgGrad.addColorStop(0, '#131932'); bgGrad.addColorStop(0.6, '#090b17'); bgGrad.addColorStop(1, '#04050a');
+    }
+    c.fillStyle = bgGrad;
+    c.fillRect(0, 0, cw, ch);
+
+    // Rainbow Disco Spotlights during Group Fever / Legendary Symphony!
+    if (game.feverLevel >= 1) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      const beams = game.feverLevel === 2 ? 8 : 5;
+      const rot = game.elapsedSec * (game.feverLevel === 2 ? 1.5 : 0.85);
+      for (let b = 0; b < beams; b++) {
+        const a = rot + (b * Math.PI * 2) / beams;
+        c.beginPath();
+        c.moveTo(cx, cy);
+        c.arc(cx, cy, rRing * 1.45, a - 0.16, a + 0.16);
+        c.closePath();
+        c.fillStyle = `hsla(${(b * 55 + game.elapsedSec * 90) % 360}, 95%, 58%, ${game.feverLevel === 2 ? 0.12 : 0.075})`;
+        c.fill();
+      }
+      // Dancing Outer Rainbow Equalizer Bars
+      const bars = 48;
+      for (let i = 0; i < bars; i++) {
+        const a = (i / bars) * Math.PI * 2 + game.elapsedSec * 0.4;
+        const h = 8 + Math.abs(Math.sin(game.elapsedSec * 9 + i * 0.7)) * (game.feverLevel === 2 ? 26 : 16);
+        const r0 = rRing + 24;
+        c.strokeStyle = `hsla(${(i * 9 + game.elapsedSec * 120) % 360}, 95%, 65%, 0.65)`;
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+        c.lineTo(cx + Math.cos(a) * (r0 + h), cy + Math.sin(a) * (r0 + h));
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    // Outer guide circle
+    c.beginPath();
+    c.arc(cx, cy, rRing, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(255,255,255,0.12)';
+    c.lineWidth = 2;
+    c.stroke();
+
+    // Outer player brackets for 2–7 players
+    if (state.players < 8) {
+      const groups = getPlayerGroups(state.players);
+      const pColors = ['#ff5c93','#ff9d42','#ffe047','#42f59b','#3be8ff','#6fa3ff','#c084fc'];
+      groups.forEach((g, idx) => {
+        const a0 = laneAngle(g.degs[0]) - 0.34;
+        const a1 = laneAngle(g.degs[g.degs.length - 1]) + 0.34;
+        const rB = rRing + 34;
+        const col = pColors[idx % pColors.length];
+        c.beginPath();
+        c.arc(cx, cy, rB, a0, a1);
+        c.strokeStyle = col;
+        c.lineWidth = 4;
+        c.lineCap = 'round';
+        c.stroke();
+        const mid = (a0 + a1) / 2;
+        c.save();
+        c.translate(cx + (rB + 14) * Math.cos(mid), cy + (rB + 14) * Math.sin(mid));
+        c.rotate(mid - Math.PI / 2);
+        c.fillStyle = col;
+        c.font = '900 12px sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(`P${g.p}`, 0, 0);
+        c.restore();
+      });
+    }
+
+    // Draw 8 radial lanes + streak auras + lightning
+    for (let i = 0; i < 8; i++) {
+      const n = SCALE[i];
+      const lane = game.lanes[i];
+      const ang = laneAngle(n.deg);
+      const x0 = cx + rHub * Math.cos(ang), y0 = cy + rHub * Math.sin(ang);
+      const x1 = cx + rRing * Math.cos(ang), y1 = cy + rRing * Math.sin(ang);
+
+      // On Fire / Inferno blazing lane aura
+      if (lane.streak >= 5) {
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        const isInf = lane.streak >= 8;
+        c.strokeStyle = isInf ? 'rgba(0,240,255,0.38)' : 'rgba(255,120,20,0.36)';
+        c.lineWidth = (isInf ? 24 : 18) + Math.sin(lane.firePhase) * 4;
+        c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+
+        // Crackling plasma lightning for 8+ Blue Inferno!
+        if (isInf) {
+          c.strokeStyle = '#ffffff';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(x0, y0);
+          for (let s = 1; s < 6; s++) {
+            const t = s / 6;
+            const perp = ang + Math.PI / 2;
+            const off = (Math.random() - 0.5) * 14;
+            c.lineTo(x0 + (x1 - x0) * t + Math.cos(perp) * off, y0 + (y1 - y0) * t + Math.sin(perp) * off);
+          }
+          c.lineTo(x1, y1);
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      // Base lane rail (glows brighter at 2+ streak)
+      c.beginPath();
+      c.moveTo(x0, y0); c.lineTo(x1, y1);
+      c.strokeStyle = lane.streak >= 2 ? n.color : 'rgba(255,255,255,0.16)';
+      c.globalAlpha = lane.streak >= 2 ? 0.55 + lane.pulse * 0.4 : 1;
+      c.lineWidth = lane.streak >= 2 ? 3.5 : 1.8;
+      c.stroke();
+      c.globalAlpha = 1;
+    }
+
+    // Radial PERFECT lasers
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (const lz of game.lasers) {
+      const ang = laneAngle(lz.deg);
+      c.strokeStyle = lz.color;
+      c.globalAlpha = lz.alpha * 0.9;
+      c.lineWidth = 10 * lz.alpha;
+      c.beginPath();
+      c.moveTo(cx + rHub * Math.cos(ang), cy + rHub * Math.sin(ang));
+      c.lineTo(cx + (rRing + 18) * Math.cos(ang), cy + (rRing + 18) * Math.sin(ang));
+      c.stroke();
+    }
+    c.restore();
+
+    // Draw Hard-mode golden chord arcs connecting simultaneous visible notes
+    const visibleByChord = new Map();
+    const travelSec = game.travelBeats * game.beatDur;
+    for (const n of game.notes) {
+      if (n.status !== 'pending') continue;
+      const dtToHit = n.targetSec - game.elapsedSec;
+      if (dtToHit <= travelSec && dtToHit >= -0.38) {
+        const prog = 1 - dtToHit / travelSec;
+        const r = rHub + prog * (rRing - rHub);
+        if (n.chordId) {
+          if (!visibleByChord.has(n.chordId)) visibleByChord.set(n.chordId, []);
+          visibleByChord.get(n.chordId).push({ n, r });
+        }
+      }
+    }
+    for (const group of visibleByChord.values()) {
+      if (group.length >= 2) {
+        const a1 = laneAngle(group[0].n.deg);
+        const a2 = laneAngle(group[1].n.deg);
+        const r = group[0].r;
+        if (r > rHub) {
+          c.save();
+          c.strokeStyle = '#ffd026';
+          c.shadowColor = '#ffd026';
+          c.shadowBlur = 12;
+          c.lineWidth = 3.5;
+          c.beginPath();
+          c.moveTo(cx + r * Math.cos(a1), cy + r * Math.sin(a1));
+          c.lineTo(cx + r * Math.cos(a2), cy + r * Math.sin(a2));
+          c.stroke();
+          c.restore();
+        }
+      }
+    }
+
+    // Draw flying notes + hold tails
+    for (const n of game.notes) {
+      if (n.status !== 'pending') continue;
+      const dtToHit = n.targetSec - game.elapsedSec;
+      const dtTail = (n.targetSec + n.durSec) - game.elapsedSec;
+      if (dtToHit > travelSec || dtTail < -0.35) continue;
+
+      const col = SCALE[n.deg - 1].color;
+      const ang = laneAngle(n.deg);
+      const progHead = 1 - dtToHit / travelSec;
+      const progTail = 1 - dtTail / travelSec;
+      const rHead = rHub + progHead * (rRing - rHub);
+      const rTail = Math.max(rHub, rHub + progTail * (rRing - rHub));
+
+      // Hold tail if note duration > 0.65 beats
+      if (n.dur >= 0.75 && rHead > rTail + 6) {
+        c.beginPath();
+        c.moveTo(cx + rTail * Math.cos(ang), cy + rTail * Math.sin(ang));
+        c.lineTo(cx + Math.min(rRing + 10, rHead) * Math.cos(ang), cy + Math.min(rRing + 10, rHead) * Math.sin(ang));
+        c.strokeStyle = col;
+        c.globalAlpha = 0.45;
+        c.lineWidth = 10;
+        c.lineCap = 'round';
+        c.stroke();
+        c.globalAlpha = 1;
+      }
+
+      if (rHead >= rHub - 4) {
+        const nx = cx + rHead * Math.cos(ang);
+        const ny = cy + rHead * Math.sin(ang);
+        const noteR = 8 + Math.max(0, progHead) * 9;
+        c.save();
+        c.shadowColor = n.chordId ? '#ffd026' : col;
+        c.shadowBlur = 14;
+        c.fillStyle = col;
+        c.beginPath();
+        c.arc(nx, ny, noteR, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = n.chordId ? '#ffd026' : '#ffffff';
+        c.lineWidth = n.chordId ? 3 : 2;
+        c.stroke();
+        c.restore();
+      }
+    }
+
+    // Draw 8 outer receptor rings + outward-rotated labels + streak pills
+    for (let i = 0; i < 8; i++) {
+      const n = SCALE[i];
+      const lane = game.lanes[i];
+      const ang = laneAngle(n.deg);
+      const rx = cx + rRing * Math.cos(ang);
+      const ry = cy + rRing * Math.sin(ang);
+      const baseR = 20 + lane.pulse * 6;
+
+      // Rotating dashed halo for 2+ streak
+      if (lane.streak >= 2) {
+        c.save();
+        c.translate(rx, ry);
+        c.rotate(game.elapsedSec * (lane.streak >= 8 ? 5 : 2.6));
+        c.setLineDash([6, 5]);
+        c.strokeStyle = lane.streak >= 8 ? '#00f5ff' : (lane.streak >= 5 ? '#ff9d00' : n.color);
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.arc(0, 0, baseR + 7, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      }
+
+      // Twin orbiting plasma orbs for 8+ Blue Inferno!
+      if (lane.streak >= 8) {
+        for (let orb = 0; orb < 2; orb++) {
+          const oa = game.elapsedSec * 6.5 + orb * Math.PI;
+          const ox = rx + Math.cos(oa) * (baseR + 11);
+          const oy = ry + Math.sin(oa) * (baseR + 11);
+          c.fillStyle = orb === 0 ? '#00f5ff' : '#ff4fd8';
+          c.beginPath(); c.arc(ox, oy, 4, 0, Math.PI * 2); c.fill();
+        }
+      }
+
+      // Live white mic detection halo!
+      if (lane.micGlow > 0.05) {
+        c.save();
+        c.strokeStyle = `rgba(255,255,255,${lane.micGlow * 0.95})`;
+        c.lineWidth = 5;
+        c.shadowColor = '#ffffff';
+        c.shadowBlur = 16;
+        c.beginPath(); c.arc(rx, ry, baseR + 4, 0, Math.PI * 2); c.stroke();
+        c.restore();
+      }
+
+      // Receptor circle
+      c.fillStyle = lane.pulse > 0.15 ? n.color : n.dark;
+      c.strokeStyle = n.color;
+      c.lineWidth = 3;
+      c.beginPath(); c.arc(rx, ry, baseR, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Outward-rotated note label so player facing the table reads right-side-up!
+      c.save();
+      c.translate(rx, ry);
+      c.rotate(ang - Math.PI / 2);
+      c.fillStyle = '#ffffff';
+      c.font = '900 13px sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(n.label, 0, 0);
+
+      // Streak pill outward from receptor
+      if (lane.streak >= 2) {
+        const badgeText = lane.streak >= 8 ? `⚡ ${lane.streak}× INFERNO!`
+          : (lane.streak >= 5 ? `🔥 ${lane.streak}× FIRE!` : `${lane.streak}×`);
+        const bCol = lane.streak >= 8 ? '#00f5ff' : (lane.streak >= 5 ? '#ff9d00' : '#ffe88f');
+        c.fillStyle = bCol;
+        c.font = '900 11px sans-serif';
+        c.fillText(badgeText, 0, -baseR - 14);
+      }
+      c.restore();
+    }
+
+    // Shockwaves
+    for (const s of game.shockwaves) {
+      c.save();
+      c.strokeStyle = s.color;
+      c.globalAlpha = Math.max(0, s.alpha);
+      c.lineWidth = s.lw;
+      c.beginPath(); c.arc(s.x, s.y, s.r, 0, Math.PI * 2); c.stroke();
+      c.restore();
+    }
+
+    // Particles (fire/sparks/smoke)
+    for (const p of game.particles) {
+      c.save();
+      if (p.additive) c.globalCompositeOperation = 'lighter';
+      const a = Math.max(0, p.life / p.maxLife);
+      c.globalAlpha = p.type === 'smoke' ? a * 0.5 : a;
+      c.fillStyle = p.color;
+      c.beginPath();
+      c.arc(p.x, p.y, p.type === 'fire' ? p.r * a : p.r, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    // Floating musical confetti
+    for (const f of game.floatingNotes) {
+      c.save();
+      c.globalAlpha = Math.max(0, f.life);
+      c.fillStyle = f.color;
+      c.font = '900 18px sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(f.sym, f.x, f.y);
+      c.restore();
+    }
+
+    // Outward-rotated judgment popups
+    for (const pop of game.popups) {
+      const t = (game.elapsedSec - pop.born) / pop.life;
+      const ang = laneAngle(pop.deg);
+      const dist = rRing - 34 - t * 22;
+      c.save();
+      c.translate(cx + dist * Math.cos(ang), cy + dist * Math.sin(ang));
+      c.rotate(ang - Math.PI / 2);
+      c.globalAlpha = Math.max(0, 1 - t * t);
+      c.fillStyle = pop.color;
+      c.font = `900 ${Math.round(14 * pop.scale)}px sans-serif`;
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.shadowColor = '#000'; c.shadowBlur = 6;
+      c.fillText(pop.text, 0, 0);
+      c.restore();
+    }
+
+    // Center Hub + Hype Ring + Countdown / Score
+    c.save();
+    c.fillStyle = '#0e1326';
+    c.beginPath(); c.arc(cx, cy, rHub, 0, Math.PI * 2); c.fill();
+
+    // Hype progress arc around center hub
+    c.strokeStyle = 'rgba(255,255,255,0.12)';
+    c.lineWidth = 5;
+    c.beginPath(); c.arc(cx, cy, rHub, 0, Math.PI * 2); c.stroke();
+
+    if (game.hype > 0) {
+      c.strokeStyle = game.feverLevel === 2 ? '#ff4fd8' : (game.feverLevel === 1 ? '#00f0ff' : '#ffd026');
+      c.lineWidth = 5;
+      c.beginPath();
+      c.arc(cx, cy, rHub, -Math.PI / 2, -Math.PI / 2 + (game.hype / 100) * Math.PI * 2);
+      c.stroke();
+    }
+
+    const beatNow = game.elapsedSec / game.beatDur;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    if (beatNow < 4) {
+      const countNum = 4 - Math.floor(beatNow);
+      c.fillStyle = '#ffd026';
+      c.font = `900 ${Math.round(rHub * 0.85)}px sans-serif`;
+      c.fillText(String(countNum), cx, cy - 2);
+      c.fillStyle = '#98a3c7';
+      c.font = '800 9px sans-serif';
+      c.fillText('GET READY', cx, cy + rHub * 0.56);
+    } else {
+      c.fillStyle = '#ffffff';
+      c.font = `900 ${Math.round(rHub * 0.36)}px sans-serif`;
+      c.fillText(game.score.toLocaleString(), cx, cy - 7);
+      if (game.feverLevel === 2) {
+        c.fillStyle = '#ff6be6';
+        c.font = '900 9.5px sans-serif';
+        c.fillText('🚀 SYMPHONY!', cx, cy + 10);
+      } else if (game.feverLevel === 1) {
+        c.fillStyle = '#00f0ff';
+        c.font = '900 9.5px sans-serif';
+        c.fillText('🌈 TEAM FEVER', cx, cy + 10);
+      } else {
+        c.fillStyle = '#ffd026';
+        c.font = '800 10px sans-serif';
+        c.fillText(`${game.groupCombo}× COMBO`, cx, cy + 10);
+      }
+      c.fillStyle = 'rgba(255,255,255,0.4)';
+      c.font = '700 8px sans-serif';
+      c.fillText('TAP TO PAUSE', cx, cy + rHub * 0.62);
+    }
+    c.restore();
+  }
+
+  // ==================== SCORING, TITLES & END SCREEN ====================
+  function computeGrade(acc) {
+    if (acc >= 97) return 'S+';
+    if (acc >= 92) return 'S';
+    if (acc >= 84) return 'A';
+    if (acc >= 72) return 'B';
+    if (acc >= 58) return 'C';
+    if (acc >= 40) return 'D';
+    return 'F';
+  }
+
+  function getFunnyTitle(w, rankIdx) {
+    const total = w.perf + w.great + w.good + w.miss;
+    if (total === 0) return '🛋️ Benchwarmer';
+    const acc = ((w.perf + w.great * 0.8 + w.good * 0.5) / total) * 100;
+    if (w.maxStreak >= 8) return '⚡ Plasma Legend';
+    if (rankIdx === 0 && acc >= 85) return '👑 Supreme Tooter';
+    if (w.maxStreak >= 5) return '🔥 Pyro Prodigy';
+    if (acc >= 92) return '🎯 Laser Pitch';
+    if (acc >= 78) return '🎺 Groove Whistler';
+    if (acc >= 55) return '💨 Air Bender';
+    if (acc >= 30) return '🦆 Chaotic Kazoo';
+    return '🫠 Breathless Wonder';
+  }
+
+  function finishGameplay() {
+    game.running = false;
+    document.body.classList.remove('playing');
+    document.getElementById('game-screen').classList.remove('active');
+    document.getElementById('end-screen').classList.add('active');
+
+    let tPerf = 0, tGreat = 0, tGood = 0, tMiss = 0;
+    const perWhistle = game.lanes.map(l => {
+      tPerf += l.perf; tGreat += l.great; tGood += l.good; tMiss += l.miss;
+      const tot = l.perf + l.great + l.good + l.miss;
+      const acc = tot > 0 ? Math.round(((l.perf + l.great * 0.8 + l.good * 0.5) / tot) * 100) : 0;
+      return {
+        deg: l.deg, perf: l.perf, great: l.great, good: l.good, miss: l.miss,
+        points: l.points, maxStreak: l.maxStreak, acc, total: tot, grade: tot > 0 ? computeGrade(acc) : '-'
+      };
+    });
+
+    // Save into persistent session stats
+    state.session.songsPlayed++;
+    perWhistle.forEach((w, idx) => {
+      const sw = state.session.whistles[idx];
+      sw.perf += w.perf; sw.great += w.great; sw.good += w.good; sw.miss += w.miss;
+      sw.points += w.points;
+      if (w.maxStreak > sw.bestStreak) sw.bestStreak = w.maxStreak;
+    });
+    saveSessionStats();
+
+    const grandTot = tPerf + tGreat + tGood + tMiss;
+    const grandAcc = grandTot > 0 ? Math.round(((tPerf + tGreat * 0.8 + tGood * 0.5) / grandTot) * 100) : 0;
+
+    state.lastResult = {
+      song: game.song,
+      difficulty: state.difficulty,
+      score: game.score,
+      acc: grandAcc,
+      grade: computeGrade(grandAcc),
+      maxCombo: game.maxGroupCombo,
+      tPerf, tGreat, tGood, tMiss,
+      perWhistle
+    };
+
+    renderEndScreen();
+  }
+
+  function renderEndScreen() {
+    const r = state.lastResult;
+    if (!r) return;
+    document.getElementById('end-meta-line').textContent =
+      `${CAT_ICONS[r.song.category]} ${r.song.category.toUpperCase()} • ${r.difficulty.toUpperCase()} • ${state.tempoMult}× TEMPO`;
+
+    const titleEl = document.getElementById('end-song-title');
+    const revBtn = document.getElementById('btn-reveal-title');
+    if (state.mysteryMode && !state.mysteryRevealed) {
+      titleEl.textContent = '🕵️ Mystery Song (Guess It!)';
+      revBtn.style.display = '';
+    } else {
+      titleEl.textContent = `${CAT_ICONS[r.song.category]} ${r.song.title}`;
+      revBtn.style.display = 'none';
+    }
+
+    document.getElementById('end-grade').textContent = r.grade;
+    document.getElementById('end-score').textContent = r.score.toLocaleString();
+    document.getElementById('end-acc').textContent = `${r.acc}% Accuracy`;
+    document.getElementById('end-combo').textContent = `Max Group Combo: ${r.maxCombo}×`;
+    document.getElementById('st-perf').textContent = r.tPerf;
+    document.getElementById('st-great').textContent = r.tGreat;
+    document.getElementById('st-good').textContent = r.tGood;
+    document.getElementById('st-miss').textContent = r.tMiss;
+
+    // Level-up button
+    const lu = document.getElementById('levelup-container');
+    if (r.difficulty === 'easy') {
+      lu.innerHTML = `<button class="levelup-btn" id="btn-levelup">⬆️ Try Again on Medium!</button>`;
+      document.getElementById('btn-levelup').addEventListener('click', () => {
+        state.difficulty = 'medium'; updateDifficultyUI(); startGameplay();
+      });
+    } else if (r.difficulty === 'medium') {
+      lu.innerHTML = `<button class="levelup-btn" id="btn-levelup">🔥 Try Again on Hard (Chords!)</button>`;
+      document.getElementById('btn-levelup').addEventListener('click', () => {
+        state.difficulty = 'hard'; updateDifficultyUI(); startGameplay();
+      });
+    } else {
+      lu.innerHTML = `<div class="cleared-badge">🏆 Hard Mode Cleared! Absolute Whistle Legends!</div>`;
+    }
+
+    state.endTab = 'song';
+    document.getElementById('tab-this-song').classList.add('active');
+    document.getElementById('tab-session-totals').classList.remove('active');
+    renderRankingsInto('podium-area', 'rank-list', r.perWhistle);
+  }
+
+  function buildSessionRankingData() {
+    return state.session.whistles.map(sw => {
+      const tot = sw.perf + sw.great + sw.good + sw.miss;
+      const acc = tot > 0 ? Math.round(((sw.perf + sw.great * 0.8 + sw.good * 0.5) / tot) * 100) : 0;
+      return {
+        deg: sw.deg, perf: sw.perf, great: sw.great, good: sw.good, miss: sw.miss,
+        points: sw.points, maxStreak: sw.bestStreak, acc, total: tot, grade: tot > 0 ? computeGrade(acc) : '-'
+      };
+    });
+  }
+
+  function renderRankingsInto(podiumId, listId, items) {
+    const sorted = [...items].sort((a, b) => (b.points - a.points) || (b.acc - a.acc) || (a.deg - b.deg));
+    const podEl = document.getElementById(podiumId);
+    const listEl = document.getElementById(listId);
+
+    const medals = ['🥇', '🥈', '🥉'];
+    podEl.innerHTML = sorted.slice(0, 3).map((w, idx) => {
+      const meta = SCALE[w.deg - 1];
+      return `<div class="pod-col pod-${idx + 1}">
+        <div class="pod-medal">${medals[idx]}</div>
+        <div class="pod-note" style="color:${meta.color};">${meta.label}</div>
+        <div class="pod-title">${getFunnyTitle(w, idx)}</div>
+        <div class="pod-pts">${w.points.toLocaleString()} pts</div>
+        <div class="pod-acc">${w.grade} • ${w.acc}%</div>
+      </div>`;
+    }).join('');
+
+    listEl.innerHTML = sorted.map((w, idx) => {
+      const meta = SCALE[w.deg - 1];
+      const fireTag = w.maxStreak >= 8 ? `⚡${w.maxStreak}×` : (w.maxStreak >= 5 ? `🔥${w.maxStreak}×` : `${w.maxStreak}×`);
+      return `<div class="rank-row">
+        <div class="rank-pos">#${idx + 1}</div>
+        <div class="rank-dot" style="background:${meta.color};">${meta.label}</div>
+        <div class="rank-main">
+          <div class="rank-top"><span>${getFunnyTitle(w, idx)}</span></div>
+          <div class="rank-sub">P:${w.perf} Gr:${w.great} Gd:${w.good} M:${w.miss} • Best: ${fireTag}</div>
+        </div>
+        <div class="rank-right">
+          <div style="font-weight:900;">${w.points.toLocaleString()}</div>
+          <div><span class="rank-grade">${w.grade}</span> <span style="font-size:10.5px;color:var(--muted);">${w.acc}%</span></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ==================== SONG SYNTH PLAYBACK ====================
+  function stopSongPreview() {
+    state.previewTimers.forEach(id => clearTimeout(id));
+    state.previewTimers = [];
+    const btn = document.getElementById('btn-hear-song');
+    if (btn) btn.textContent = '🔊 Hear How It Sounds';
+  }
+
+  function playSongPreview() {
+    if (state.previewTimers.length > 0) {
+      stopSongPreview(); return;
+    }
+    const song = (state.lastResult && state.lastResult.song) || SONGS[0];
+    const beatSec = 60 / (song.bpm * state.tempoMult);
+    const btn = document.getElementById('btn-hear-song');
+    btn.textContent = '⏹ Stop Playback';
+    ensureAudioCtx();
+    let maxMs = 0;
+    for (const [deg, beat, dur] of song.notes) {
+      const ms = Math.round(beat * beatSec * 1000);
+      const dSec = Math.max(0.14, dur * beatSec * 0.9);
+      maxMs = Math.max(maxMs, ms + dSec * 1000);
+      state.previewTimers.push(setTimeout(() => {
+        state.micMuteUntil = performance.now() + dSec * 1000 + 100;
+        playWhistleTone(state.freqs[deg - 1], dSec, 0.2);
+      }, ms));
+    }
+    state.previewTimers.push(setTimeout(() => stopSongPreview(), maxMs + 150));
+  }
+
+  // ==================== EXPORT HTML WITH BAKED CALIBRATION ====================
+  function exportBakedHtml() {
+    const calPayload = state.hasSavedDefault ? {
+      freqs: state.freqs.map(f => Math.round(f * 100) / 100),
+      mask: [...state.calibratedMask],
+      gateDb: state.gateDb,
+      tolCents: state.tolCents
+    } : null;
+
+    let docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    docHtml = docHtml.replace(
+      /\/\*__BAKED_CALIBRATION_START__\*\/[\s\S]*?\/\*__BAKED_CALIBRATION_END__\*\//,
+      `/*__BAKED_CALIBRATION_START__*/const BAKED_CALIBRATION = ${JSON.stringify(calPayload)};/*__BAKED_CALIBRATION_END__*/`
+    );
+
+    try {
+      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'toot-toot-revolution.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2500);
+      showToast('💾 Downloaded toot-toot-revolution.html!');
+    } catch (_) {
+      showToast('Export blocked by preview — save from browser!');
+    }
+  }
+
+  // ==================== MAIN ANIMATION LOOP ====================
+  let lastFrame = performance.now();
+  function mainLoop(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+
+    analyzeMicrophone();
+
+    if (game.running) {
+      updateGame(dt, now);
+      drawGame();
+    } else {
+      // Update setup screen mic meter & live wheel glow
+      const pct = Math.max(0, Math.min(100, ((state.lastDb + 90) / 70) * 100));
+      document.getElementById('setup-meter').style.width = pct + '%';
+      const gatePct = Math.max(0, Math.min(100, ((state.gateDb + 90) / 70) * 100));
+      document.getElementById('setup-gate-mark').style.left = gatePct + '%';
+
+      document.getElementById('setup-hz').textContent = state.lastPeakHz > 0
+        ? `${Math.round(state.lastPeakHz)} Hz (${hzToNoteName(state.lastPeakHz)})`
+        : '--- Hz';
+
+      const matchEl = document.getElementById('setup-note-match');
+      if (state.detectedDegs.size > 0) {
+        const names = [...state.detectedDegs].map(d => SCALE[d - 1].label).join(' + ');
+        matchEl.textContent = `🎵 ${names}`;
+        matchEl.style.color = '#6dffb0';
+      } else {
+        matchEl.textContent = state.micActive ? 'Listening…' : 'Silent';
+        matchEl.style.color = '#98a3c7';
+      }
+
+      document.querySelectorAll('#setup-wheel .wedge').forEach(w => {
+        const deg = Number(w.dataset.deg);
+        if (state.micActive) w.classList.toggle('lit', state.detectedDegs.has(deg));
+      });
+
+      tickCalibration(now);
+    }
+
+    requestAnimationFrame(mainLoop);
+  }
+
+  // ==================== HELPERS & UI WIRING ====================
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function updateDifficultyUI() {
+    document.querySelectorAll('#diff-row .pill-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.diff === state.difficulty);
+    });
+  }
+
+  function initUI() {
+    loadSavedState();
+
+    // Player count buttons 2..8
+    const pRow = document.getElementById('player-count-row');
+    for (let n = 2; n <= 8; n++) {
+      const b = document.createElement('button');
+      b.className = 'pill-btn' + (n === state.players ? ' active' : '');
+      b.textContent = String(n);
+      b.addEventListener('click', () => {
+        state.players = n;
+        document.getElementById('players-badge').textContent = `${n} Players`;
+        pRow.querySelectorAll('.pill-btn').forEach(x => x.classList.toggle('active', Number(x.textContent) === n));
+        renderSetupWheel();
+      });
+      pRow.appendChild(b);
+    }
+
+    // Mic & Cal buttons
+    document.getElementById('btn-toggle-mic').addEventListener('click', () => toggleMic(false));
+    document.getElementById('btn-open-cal').addEventListener('click', openCalibration);
+    document.getElementById('btn-close-cal').addEventListener('click', closeCalibration);
+    document.getElementById('btn-cal-mic').addEventListener('click', () => toggleMic(true));
+
+    // Presets (non-destructive switching!)
+    document.querySelectorAll('#preset-row .pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.preset;
+        state.preset = p;
+        if (p === 'SAVED') {
+          loadSavedState();
+        } else if (PRESETS[p]) {
+          state.freqs = [...PRESETS[p]];
+        }
+        updateTuningUI();
+        showToast(`Tuning set to ${p === 'SAVED' ? '★ Saved Default' : p}`);
+      });
+    });
+
+    // Gate sliders (synced)
+    const onGate = (val) => {
+      state.gateDb = Number(val);
+      updateTuningUI();
+      if (state.hasSavedDefault) saveCalibrationDefault();
+    };
+    document.getElementById('gate-slider').addEventListener('input', e => onGate(e.target.value));
+    document.getElementById('cal-gate-slider').addEventListener('input', e => onGate(e.target.value));
+
+    // Tolerance
+    document.querySelectorAll('#tol-row .pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tolCents = Number(btn.dataset.tol);
+        updateTuningUI();
+        if (state.hasSavedDefault) saveCalibrationDefault();
+      });
+    });
+
+    // Calibration manual controls
+    document.getElementById('btn-cal-ref').addEventListener('click', () => {
+      state.micMuteUntil = performance.now() + 800;
+      playWhistleTone(state.freqs[state.calSlot], 0.55, 0.22);
+    });
+    document.getElementById('btn-cal-minus').addEventListener('click', () => {
+      state.freqs[state.calSlot] = Math.max(180, state.freqs[state.calSlot] - 5);
+      state.calibratedMask[state.calSlot] = true;
+      saveCalibrationDefault(); renderCalGrid(); updateCalStage();
+    });
+    document.getElementById('btn-cal-plus').addEventListener('click', () => {
+      state.freqs[state.calSlot] = Math.min(4000, state.freqs[state.calSlot] + 5);
+      state.calibratedMask[state.calSlot] = true;
+      saveCalibrationDefault(); renderCalGrid(); updateCalStage();
+    });
+    document.getElementById('btn-cal-prev').addEventListener('click', () => {
+      state.calSlot = (state.calSlot + 7) % 8; state.calLockStart = 0; renderCalGrid(); updateCalStage();
+    });
+    document.getElementById('btn-cal-skip').addEventListener('click', () => {
+      state.calSlot = (state.calSlot + 1) % 8; state.calLockStart = 0; renderCalGrid(); updateCalStage();
+    });
+    document.getElementById('btn-cal-redo').addEventListener('click', () => {
+      state.calibratedMask[state.calSlot] = false; state.calLockStart = 0; renderCalGrid(); updateCalStage();
+    });
+    document.getElementById('btn-cal-autofill').addEventListener('click', () => {
+      const root = state.freqs[0];
+      SCALE.forEach((n, i) => {
+        state.freqs[i] = Math.round(root * Math.pow(2, n.semi / 12) * 100) / 100;
+        state.calibratedMask[i] = true;
+      });
+      saveCalibrationDefault(); renderCalGrid(); updateCalStage();
+      showToast('✨ Auto-filled major scale 2–8 from Whistle 1!');
+    });
+    document.querySelectorAll('[data-calpreset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.calpreset;
+        state.freqs = [...PRESETS[p]];
+        state.calibratedMask = Array(8).fill(false);
+        state.preset = p;
+        updateTuningUI(); renderCalGrid(); updateCalStage();
+      });
+    });
+    document.getElementById('btn-cal-reset-saved').addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_CAL); } catch (_) {}
+      state.hasSavedDefault = false;
+      state.preset = 'C5';
+      state.freqs = [...PRESETS.C5];
+      state.calibratedMask = Array(8).fill(false);
+      updateTuningUI(); renderCalGrid(); updateCalStage();
+      showToast('🗑 Saved default calibration reset');
+    });
+
+    // Category tabs
+    document.querySelectorAll('#cat-row .cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.category = btn.dataset.cat;
+        document.querySelectorAll('#cat-row .cat-btn').forEach(x => x.classList.toggle('active', x === btn));
+        renderSongs();
+      });
+    });
+
+    // Mystery button
+    document.getElementById('btn-mystery').addEventListener('click', pickRandomMysterySong);
+
+    // Difficulty
+    document.querySelectorAll('#diff-row .pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.difficulty = btn.dataset.diff;
+        updateDifficultyUI();
+      });
+    });
+
+    // Tempo & Metronome
+    document.querySelectorAll('#tempo-row [data-tempo]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tempoMult = Number(btn.dataset.tempo);
+        document.querySelectorAll('#tempo-row [data-tempo]').forEach(x => x.classList.toggle('active', x === btn));
+      });
+    });
+    document.getElementById('btn-metro').addEventListener('click', (e) => {
+      state.metronomeOn = !state.metronomeOn;
+      e.target.classList.toggle('active', state.metronomeOn);
+      e.target.textContent = state.metronomeOn ? '🪵 Click: ON' : '🪵 Click: OFF';
+    });
+
+    // Start / Pause / End navigation
+    document.getElementById('btn-start-game').addEventListener('click', startGameplay);
+    document.getElementById('btn-resume').addEventListener('click', resumeGame);
+    document.getElementById('btn-restart-song').addEventListener('click', startGameplay);
+    document.getElementById('btn-quit-setup').addEventListener('click', exitToSetup);
+    document.getElementById('btn-back-setup').addEventListener('click', exitToSetup);
+    document.getElementById('btn-back-setup-top').addEventListener('click', exitToSetup);
+    document.getElementById('btn-replay-same').addEventListener('click', startGameplay);
+    document.getElementById('btn-next-mystery').addEventListener('click', () => {
+      pickRandomMysterySong();
+      startGameplay();
+    });
+
+    document.getElementById('btn-reveal-title').addEventListener('click', () => {
+      state.mysteryRevealed = true;
+      renderEndScreen();
+    });
+    document.getElementById('btn-hear-song').addEventListener('click', playSongPreview);
+
+    // End screen tabs
+    document.getElementById('tab-this-song').addEventListener('click', () => {
+      document.getElementById('tab-this-song').classList.add('active');
+      document.getElementById('tab-session-totals').classList.remove('active');
+      if (state.lastResult) renderRankingsInto('podium-area', 'rank-list', state.lastResult.perWhistle);
+    });
+    document.getElementById('tab-session-totals').addEventListener('click', () => {
+      document.getElementById('tab-session-totals').classList.add('active');
+      document.getElementById('tab-this-song').classList.remove('active');
+      renderRankingsInto('podium-area', 'rank-list', buildSessionRankingData());
+    });
+
+    // Session Leaderboard Modal
+    document.getElementById('btn-open-session').addEventListener('click', () => {
+      document.getElementById('session-summary-line').textContent = state.session.songsPlayed > 0
+        ? `Cumulative stats across ${state.session.songsPlayed} song${state.session.songsPlayed === 1 ? '' : 's'} played:`
+        : 'No songs played yet this session — play a round to claim the crown!';
+      renderRankingsInto('session-podium', 'session-rank-list', buildSessionRankingData());
+      document.getElementById('session-modal').classList.add('show');
+    });
+    document.getElementById('btn-close-session').addEventListener('click', () => {
+      document.getElementById('session-modal').classList.remove('show');
+    });
+    document.getElementById('btn-reset-session').addEventListener('click', () => {
+      state.session = createEmptySession();
+      saveSessionStats();
+      document.getElementById('session-summary-line').textContent = 'Session scores cleared!';
+      renderRankingsInto('session-podium', 'session-rank-list', buildSessionRankingData());
+      showToast('🗑 Session leaderboard reset');
+    });
+
+    // Export HTML
+    document.getElementById('btn-export-html').addEventListener('click', exportBakedHtml);
+
+    renderSetupWheel();
+    renderSongs();
+    updateTuningUI();
+    updateDifficultyUI();
+    requestAnimationFrame(mainLoop);
+  }
+
+  initUI();
+})();
+</script>
+</body>
+</html>
